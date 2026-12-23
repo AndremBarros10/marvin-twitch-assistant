@@ -2,11 +2,11 @@ import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { Config, JsonFile } from './config.js';
-import { Moderator } from './moderation.js';
+import { Moderator, bare } from './moderation.js';
 import { ChatBot } from './chatbot.js';
 import { Persona } from './persona.js';
 import { History } from './history.js';
-import { SCENES } from './obs.js';
+import { SCENES, ROLES } from './obs.js';
 
 const text = (v, what, max = 100) => {
   if (typeof v !== 'string' || !v.trim()) throw new Error(`${what} is missing`);
@@ -45,10 +45,15 @@ export class App extends EventEmitter {
     Object.assign(this, { helix, auth, eventsub, obs });
     obs?.on('state', () => this.changed());
     obs?.on('scene', (name) => { if (name === SCENES.starting) this.startCountdown(); });
+    obs?.on('renamed', (from, to) => {
+      const own = this.config.data.ownOverlays;
+      if (Object.values(own).includes(from)) this.setConfig('ownOverlays', Object.fromEntries(Object.entries(own).map(([k, v]) => [k, v === from ? to : v])));
+    });
     obs?.on('stream-start', () => this.onStreamStart());
     obs?.on('stream-stop', () => { this.stoppedAt = Date.now(); });
   }
 
+  get canReadTerms() { return this.demo || this.auth?.missingScopes?.includes('moderator:read:blocked_terms') === false; }
   get liveScene() { return this.config.data.scenes.liveScene || SCENES.live; }
 
   /** You pressed Start Streaming: open on Starting Soon, with the full countdown. */
@@ -84,6 +89,7 @@ export class App extends EventEmitter {
       demo: this.demo,
       config: { ...rest, obs: { url: obs.url, enabled: obs.enabled, hasPassword: Boolean(obs.password) } },
       twitch: this.twitch,
+      canReadTerms: this.canReadTerms,
       obs: this.obs?.state ?? { connected: false, scenes: [], error: 'Not used in demo mode' },
       sceneNames: SCENES,
       startedAt: this.startedAt,
@@ -319,13 +325,18 @@ export class App extends EventEmitter {
   async onRedemption(e) {
     const mine = this.config.data.rewards.find((r) => r.id === e.reward.id);
     if (!mine) return;
-    let status = 'FULFILLED';
+    let status = 'FULFILLED'; let problem = '';
     try {
       if (mine.action === 'scene') await this.sceneFor(mine.scene, mine.seconds);
       else this.alert('reward', { user: e.user_name, reward: e.reward.title });
     } catch (err) {
       status = 'CANCELED'; // gives the viewer their points back
-      this.addLog({ kind: 'error', user: e.user_name, text: e.reward.title, reason: `Reward refunded: ${err.message}` });
+      problem = err.message;
+      if (mine.refundable) this.addLog({ kind: 'error', user: e.user_name, text: e.reward.title, reason: `Reward refunded: ${problem}` });
+    }
+    if (!mine.refundable) { // made on Twitch, so only you can refund or complete it there
+      if (status === 'CANCELED') this.addLog({ kind: 'error', user: e.user_name, text: e.reward.title, reason: `Reward did not run: ${problem}. Refund it on Twitch if you want to.` });
+      return;
     }
     await this.helix.finishRedemption(e.id, e.reward.id, status).catch((err) => this.addLog({ kind: 'error', text: e.reward.title, reason: err.message }));
   }
@@ -373,6 +384,11 @@ const SAMPLE = {
   gift: { user: 'TestViewer', amount: 5 }, cheer: { user: 'TestViewer', amount: 500, message: 'Great play' },
   raid: { user: 'FriendlyStreamer', amount: 42 }, reward: { user: 'TestViewer', reward: 'Hydrate' },
 };
+
+const wordList = (v) => (Array.isArray(v) ? v : []).filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim());
+const twitchRewards = (app) => app.helix.rewards().catch((e) => {
+  throw e.status === 403 ? new Error('Twitch says this channel has no channel points yet') : e;
+});
 
 const ACTIONS = {
   login: (app) => { if (app.demo) throw new Error('Demo mode does not connect to Twitch'); return app.auth.startLogin(); },
@@ -428,6 +444,56 @@ const ACTIONS = {
     await app.obs.refresh();
     return { added };
   },
+  // ---- bringing in what you already have: the "look" ones change nothing ----
+  'terms-look': async (app) => {
+    if (!app.canReadTerms) throw new Error('MARVIN needs your permission to read them first');
+    const have = new Set(app.config.data.moderation.blockedTerms.map((t) => t.toLowerCase()));
+    const out = { add: [], already: 0, temporary: 0, unusable: [] };
+    for (const t of await app.helix.blockedTerms()) {
+      const word = String(t.text ?? '').trim();
+      if (t.expires_at) out.temporary++;
+      else if (have.has(word.toLowerCase())) out.already++;
+      // Too short, too long, or a * in the middle, which MARVIN can't match the way Twitch does.
+      else if (bare(word).length < 2 || word.length > 200 || bare(word).includes('*')) out.unusable.push(word);
+      else { have.add(word.toLowerCase()); out.add.push(word); }
+    }
+    return out;
+  },
+  'terms-add': (app, a) => {
+    const m = app.config.data.moderation;
+    const add = wordList(a.terms).filter((t) => !m.blockedTerms.includes(t));
+    if (m.blockedTerms.length + add.length > 2000) throw new Error('That is more than the 2000 words MARVIN can hold');
+    app.setConfig('moderation', { ...m, blockedTerms: [...m.blockedTerms, ...add] });
+    return { added: add };
+  },
+  'terms-remove': (app, a) => {
+    const m = app.config.data.moderation; const drop = new Set(wordList(a.terms));
+    app.setConfig('moderation', { ...m, blockedTerms: m.blockedTerms.filter((t) => !drop.has(t)) });
+  },
+  'rewards-look': async (app) => ({ rewards: (await twitchRewards(app)).filter((r) => !app.config.data.rewards.some((x) => x.id === r.id)) }),
+  'rewards-link': async (app, a) => {
+    const found = await twitchRewards(app);
+    const have = app.config.data.rewards;
+    const add = (Array.isArray(a.rewards) ? a.rewards : []).filter((w) => !have.some((r) => r.id === w?.id)).map((w) => {
+      const r = found.find((x) => x.id === w?.id);
+      if (!r) throw new Error('That reward is no longer on Twitch');
+      if (w.action === 'scene') text(w.scene, `Scene for ${r.title}`, 200);
+      return { ...r, action: w.action, scene: w.scene ?? '', seconds: w.seconds, linked: true };
+    });
+    if (!add.length) throw new Error('Tick at least one reward');
+    if (have.length + add.length > 200) throw new Error('That is more than the 200 rewards MARVIN can hold');
+    app.setConfig('rewards', [...have, ...add]);
+    return { added: add.length };
+  },
+  'obs-look': async (app) => { if (!app.obs) throw new Error('Demo mode does not connect to OBS'); return { sources: await app.obs.look() }; },
+  'obs-own': async (app, a) => {
+    if (!app.obs) throw new Error('Demo mode does not connect to OBS');
+    const next = Object.fromEntries(ROLES.map((r) => [r, typeof a[r] === 'string' ? a[r] : '']));
+    const notes = await app.obs.useOwn(next, app.config.data.ownOverlays);
+    app.setConfig('ownOverlays', next);
+    await app.obs.refresh();
+    return { notes };
+  },
   'obs-scene': (app, a) => { if (!app.obs) throw new Error('Demo mode does not connect to OBS'); return app.obs.switchTo(text(a.scene, 'Scene', 200)); },
   poll: async (app, a) => {
     const choices = (a.choices ?? []).filter((c) => c?.trim()).map((c) => text(c, 'Choice', 25));
@@ -455,7 +521,8 @@ const ACTIONS = {
     app.setConfig('rewards', [...app.config.data.rewards, { id: r.id, title, cost, action: a.action, scene: a.scene ?? '', seconds: a.seconds }]);
   },
   'reward-delete': async (app, a) => {
-    await app.helix.deleteReward(a.id).catch((e) => { if (e.status !== 404) throw e; });
+    // One you made on Twitch stays there. MARVIN only stops reacting to it.
+    if (!app.config.data.rewards.find((r) => r.id === a.id)?.linked) await app.helix.deleteReward(a.id).catch((e) => { if (e.status !== 404) throw e; });
     app.setConfig('rewards', app.config.data.rewards.filter((r) => r.id !== a.id));
   },
 };

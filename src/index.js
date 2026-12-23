@@ -47,7 +47,7 @@ async function startLive() {
   const auth = new TwitchAuth({ store: new JsonFile(path.join(dir, 'twitch-login.json')), getClientId: () => app.config.data.twitch.clientId });
   const helix = new Helix(auth);
   const eventsub = new EventSub(helix);
-  const obs = new Obs(() => app.config.data.obs, port, () => ({ camera: app.config.data.camera, live: app.liveScene }));
+  const obs = new Obs(() => app.config.data.obs, port, () => ({ camera: app.config.data.camera, live: app.liveScene, own: app.config.data.ownOverlays }));
   app.attach({ helix, auth, eventsub, obs });
 
   eventsub.on('event', (type, e) => app.handleEvent(type, e).catch((err) => app.addLog({ kind: 'error', text: type, reason: err.message })));
@@ -57,7 +57,11 @@ async function startLive() {
   });
   auth.on('login', () => eventsub.start());
   auth.on('logout', (reason) => { eventsub.stop(); app.setTwitch('offline', reason); });
-  auth.on('device', ({ error }) => app.setTwitch('offline', error));
+  auth.on('device', ({ error }) => {
+    // Asking for an extra permission while connected: if that fails, the login you had still works.
+    if (auth.tokens) app.addLog({ kind: 'error', text: 'Extra Twitch permission', reason: error });
+    else app.setTwitch('offline', error);
+  });
 
   obs.start();
   const connect = async () => {

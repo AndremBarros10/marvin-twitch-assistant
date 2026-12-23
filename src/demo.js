@@ -17,6 +17,8 @@ export function demoHelix(app) {
     channelOf: async () => ({ game_name: 'Hades II' }),
     stream: async () => ({ started_at: started, viewer_count: 9 + Math.floor(Math.random() * 6) }),
     followerCount: async () => 83, subCount: async () => 6,
+    blockedTerms: async () => [{ text: 'spoiler*' }, { text: 'boss name' }, { text: 'secret ending' }, { text: 'for an hour', expires_at: started }],
+    rewards: async () => [{ id: 'tw1', title: 'Hydrate', cost: 200, refundable: false }, { id: 'tw2', title: 'Pick my next weapon', cost: 1500, refundable: false }],
     createReward: async (title) => ({ id: id(), title }),
     startPoll: async (title, choices, duration) => {
       poll = { id: id(), title, ends_at: new Date(Date.now() + duration * 1000).toISOString(), choices: choices.map((t) => ({ id: id(), title: t, votes: 0 })) };

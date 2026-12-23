@@ -66,6 +66,16 @@ Banning takes two presses, and you can undo a ban or timeout from the message th
 - **Camera:** in Overlays > Camera, choose a position, a size and your camera. The other overlays move out of the way.
 - **After an update that changes the overlays:** restart MARVIN, then restart OBS so it loads the new pages. Then press **Overlays > Camera > Apply to OBS** once, which gives each overlay its new size and place. If you moved overlays by hand, this puts them back in MARVIN's layout.
 
+## Bring in what you already have
+
+At the bottom of the **Setup** tab, MARVIN can look for things you already use. Looking changes nothing; you choose what to use from the list.
+
+- **Overlays in OBS:** keep your own alerts, chat box or goals, for example from StreamElements or Streamlabs. MARVIN hides his version on your live scene and leaves yours as it is. If yours isn't on that scene, he adds it there in the same place and size. The Starting Soon and Be Right Back scenes keep MARVIN's alerts.
+- **Blocked words on Twitch:** copies them into MARVIN's own list, so they are also kept out of the messages shown in alerts. This needs one extra Twitch permission. Temporary words, and words with a `*` in the middle, are left out.
+- **Channel point rewards on Twitch:** let MARVIN show an alert or switch scene for rewards you made yourself. Only Twitch can refund those.
+
+It doesn't import commands, timers or designs from other bots. StreamElements and Streamlabs overlay addresses contain private keys, so MARVIN never shows, logs or saves them.
+
 ## Personality
 
 MARVIN is dry, a little tired, and on your side. He reacts to subs, gifts, bits and raids, answers viewers who type `!marvin` or start a message with "Marvin", and can appear on stream as a small character. The lines are written in advance in English and Portuguese, not made by AI. His own remarks are signed `[MARVIN]`, because they're posted from your account, and he never comments on moderated messages.

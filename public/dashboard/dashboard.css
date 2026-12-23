@@ -159,3 +159,8 @@ summary { cursor: pointer; } .past { padding: 12px 0; } .past + .past { border-t
 }
 @media (max-width: 680px) and (min-height: 560px) { body.fixed { height: 100vh; } body.fixed main { overflow-y: auto; } }
 @media (prefers-reduced-motion: reduce) { *, .face * { animation: none !important; transition: none !important; } }
+
+/* Setup: bringing in what you already have */
+.bring { padding-top: 28px; border-top: 1px solid var(--line); } .bring > h2 { margin-bottom: 6px; font-size: 20px; } .bring section { padding: 22px 0; } .bring section + section { border-top: 1px solid var(--line); } .bring h3 { margin-bottom: 6px; }
+.bring section > div:not(:empty) { margin-top: 14px; } .bring section > div { display: grid; gap: 14px; justify-items: start; } .bring section > div > div, .bring details { width: 100%; }
+.bring .words { margin-top: 8px; overflow-wrap: anywhere; } .bring .note { padding: 8px 12px; border-left: 3px solid var(--warn); } .bring .note + .note { margin-top: 8px; } .reward > div:not([hidden]) { display: grid; gap: 14px; padding: 6px 0 14px 30px; }

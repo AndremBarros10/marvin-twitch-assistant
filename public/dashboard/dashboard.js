@@ -359,13 +359,13 @@ function buildRewards() {
   const scene = select(S.obs.scenes, '');
   const extra = el('div', { class: 'grid', hidden: true }, field('Scene', scene), field('For how long (seconds)', secs));
   what.onchange = () => { extra.hidden = what.value !== 'scene'; };
-  return sheet('rewards', 'Channel point rewards', ['Twitch only lets MARVIN run rewards it created, so make them here.', 'Twitch has opened channel points to more streamers, but may still require Affiliate or Partner for rewards made by apps.'], [
-    S.config.rewards.length > 0 && el('div', {}, ...S.config.rewards.map((r) => el('div', { class: 'line' }, el('span', {}, el('b', {}, r.title), `, ${r.cost} points: ${r.action === 'scene' ? `shows ${r.scene} for ${r.seconds} seconds` : 'shows an alert'}`), sureBtn('Delete', 'Confirm delete', () => act('reward-delete', { id: r.id }, 'Deleted').then((x) => x && rebuildRewards()))))),
+  return sheet('rewards', 'Channel point rewards', ['Make a reward here, or use ones you already have on Twitch from the Setup tab.', 'Twitch has opened channel points to more streamers, but may still require Affiliate or Partner for rewards made by apps.'], [
+    S.config.rewards.length > 0 && el('div', {}, ...S.config.rewards.map((r) => el('div', { class: 'line' }, el('span', {}, el('b', {}, r.title), `, ${r.cost} points: ${r.action === 'scene' ? `shows ${r.scene} for ${r.seconds} seconds` : 'shows an alert'}${r.linked ? '. Made on Twitch.' : ''}`), sureBtn(r.linked ? 'Stop using' : 'Delete', r.linked ? 'Confirm stop' : 'Confirm delete', () => act('reward-delete', { id: r.id }, r.linked ? 'MARVIN no longer reacts to it. It is still on Twitch.' : 'Deleted').then((x) => x && rebuildRewards()))))),
     el('div', { class: 'grid' }, field('Name', title), field('Cost', cost), field('What it does', what)), extra,
     el('div', {}, btn('Create reward', () => act('reward-create', { title: title.value, cost: cost.value, action: what.value, scene: scene.value, seconds: secs.value }, 'Reward created').then((r) => r && rebuildRewards()), 'main'))].filter(Boolean));
 }
 /** Only this section, so unsaved commands above it stay. */
-const rebuildRewards = () => setTimeout(() => document.getElementById('s-rewards')?.replaceWith(buildRewards()), 200);
+const rebuildRewards = () => setTimeout(() => built.Commands?.querySelector('#s-rewards')?.replaceWith(buildRewards()), 200);
 
 /** What the overlays will look like, before saving. */
 function sample(accent, opacity, name) {
@@ -480,9 +480,10 @@ function buildSetup() {
   setup.build.body.append(setup.pick);
   setup.test.body.append(el('div', { class: 'btns' }, btn('Send a test alert', () => act('test-alert', { kind: 'follow' }, 'Sent to the alert overlay'))));
   setup.was = {};
-  return el('div', { class: 'steps' }, el('h2', {}, 'Setup'), p('You only do this once.'), ...[setup.twitch, setup.obs, setup.build, setup.test].map((s) => s.node));
+  return el('div', { class: 'steps' }, el('h2', {}, 'Setup'), p('You only do this once.'), ...[setup.twitch, setup.obs, setup.build, setup.test].map((s) => s.node), buildBring());
 }
 function updateSetup() {
+  updateBring();
   if (S.twitch.status === 'connected') device = null;
   const tw = Boolean(S.twitch.user); const obs = S.obs.connected;
   const ours = [S.sceneNames.starting, S.sceneNames.brb, S.sceneNames.ending, S.liveScene].every((s) => S.obs.scenes.includes(s));
@@ -502,7 +503,90 @@ function updateSetup() {
     go.style.marginTop = '14px';
     return [field('Where should the live overlays go?', pick), go];
   });
-  setup.test.set(obs && ours ? 'now' : 'later', "Send a test alert and look at the OBS preview. If you see it but viewers wouldn't hear it, check that OBS is capturing Desktop Audio.");
+  setup.test.set(obs && ours ? 'now' : 'later', S.config.ownOverlays.Alerts ? `Your own alerts are in use on ${S.liveScene}, so test those where you made them. MARVIN's test alert only shows on the Starting Soon and Be Right Back scenes.` : "Send a test alert and look at the OBS preview. If you see it but viewers wouldn't hear it, check that OBS is capturing Desktop Audio.");
+}
+
+// ---------- bringing in what you already have ----------
+const bring = {};
+const part = (title, about, ...kids) => el('section', {}, el('h3', {}, title), p(about), ...kids);
+function buildBring() {
+  Object.assign(bring, { obs: el('div'), obsOut: el('div'), words: el('div'), wordsOut: el('div'), code: null, rewards: el('div'), rewardsOut: el('div') });
+  return el('div', { class: 'bring' }, el('h2', {}, 'Bring in what you already have'), p('Optional. Looking changes nothing. You choose what to use after seeing the list.'),
+    part('Overlays already in OBS', 'Keep using your own alerts, chat or goals, for example from StreamElements or Streamlabs. MARVIN hides his version and leaves yours as it is.', bring.obs, bring.obsOut),
+    part('Blocked words on Twitch', 'Twitch goes on blocking these by itself. With a copy, MARVIN also keeps them out of the messages shown in alerts.', bring.words, bring.wordsOut),
+    part('Channel point rewards on Twitch', 'Let MARVIN show an alert or switch scene when a viewer redeems a reward you made yourself. He can\'t refund those, so if one fails you refund it on Twitch.', bring.rewards, bring.rewardsOut));
+}
+function updateBring() {
+  const connected = S.twitch.status === 'connected';
+  draw(bring.obs, [S.obs.connected, S.config.ownOverlays], () => {
+    const used = Object.entries(S.config.ownOverlays).filter(([, v]) => v);
+    return [used.length > 0 && p(`Yours in use: ${used.map(([k, v]) => `${v} for ${k.toLowerCase()}`).join(', ')}.`, ''), S.obs.connected ? btn('Look in OBS', lookObs) : p('Connect OBS first.')].filter(Boolean);
+  });
+  if (S.canReadTerms) bring.code = null;
+  draw(bring.words, [connected, S.canReadTerms, bring.code], () => {
+    if (!connected) return p('Connect Twitch first.');
+    if (S.canReadTerms) return btn('Look for blocked words', lookWords);
+    if (bring.code) return el('div', { class: 'device' }, el('p', {}, 'Open ', el('a', { href: bring.code.url, target: '_blank', rel: 'noopener' }, 'Twitch activation'), ' and check that the code matches:'), el('p', { class: 'code' }, bring.code.code), p('Keep this off stream. This page updates by itself once you approve.'));
+    return [p('MARVIN needs one more permission from you, to read the list. He reconnects to Twitch afterwards, which takes a few seconds, so do this while you are not live.', ''), btn('Allow on Twitch', async () => { bring.code = await act('login'); updateBring(); })];
+  });
+  draw(bring.rewards, connected, () => (connected ? btn('Look for rewards', lookRewards) : p('Connect Twitch first.')));
+}
+const OVERLAY = { Alerts: 'Alerts', Chat: 'Chat', Goals: 'Goals', Poll: 'Poll and prediction', 'Latest events': 'Latest events' };
+async function lookObs() {
+  const r = await act('obs-look');
+  if (!r) return;
+  const own = S.config.ownOverlays;
+  if (!r.sources.length && !Object.values(own).some(Boolean)) { bring.obsOut.replaceChildren(p('No browser sources of yours found in OBS.', '')); return; }
+  const picks = Object.entries(OVERLAY).map(([role, label]) => {
+    const names = [...new Set([...r.sources.map((s) => s.name), own[role]].filter(Boolean))];
+    const like = r.sources.filter((s) => s.looks === role);
+    return { role, label, input: select([['', "MARVIN's"], ...names.map((n) => [n, `Mine: ${n}`])], own[role] || (like.length === 1 && !Object.values(own).some(Boolean) ? like[0].name : '')) };
+  });
+  const notes = el('div', { role: 'status' });
+  bring.obsOut.replaceChildren(
+    el('div', {}, ...r.sources.map((s) => el('div', { class: 'line' }, el('span', {}, el('b', {}, s.name), el('span', { class: 'dim' }, ` ${s.from}, ${s.scenes.length ? `on ${s.scenes.join(', ')}` : 'not on a scene'}`))))),
+    p(`Choose who shows what on ${S.liveScene}. If one source shows several things, as StreamElements overlays often do, choose it for each of them.`, ''),
+    el('div', { class: 'grid' }, ...picks.map((x) => field(x.label, x.input))),
+    btn('Use these', async () => {
+      const done = await act('obs-own', Object.fromEntries(picks.map((x) => [x.role, x.input.value])), 'Done. Check the OBS preview.');
+      if (done) notes.replaceChildren(...done.notes.map((n) => p(n, 'note')));
+    }, 'main'), notes);
+}
+async function lookWords() {
+  const r = await act('terms-look');
+  if (!r) return;
+  const extra = [r.already && `${r.already} already in MARVIN`, r.temporary && `${r.temporary} temporary (left out)`, r.unusable.length && `${r.unusable.length} MARVIN can't match (left out)`].filter(Boolean);
+  const all = r.add.length + r.already + r.temporary + r.unusable.length;
+  const list = (title, words) => words.length > 0 && el('details', {}, el('summary', {}, title), el('p', { class: 'words' }, words.join(', ')));
+  bring.wordsOut.replaceChildren(...[
+    p(all ? `Found ${some(all, 'word')} on Twitch. ${r.add.length} new${extra.length ? `, ${extra.join(', ')}` : ''}.` : 'You have no blocked words on Twitch.', ''),
+    list('Show the new words (they may be offensive, so not on stream)', r.add), list('Show the ones left out', r.unusable),
+    r.add.length > 0 && btn(`Copy ${some(r.add.length, 'word')} to MARVIN`, async () => {
+      if (isDirty('Moderation')) { toast('You have unsaved changes in Moderation. Save them first.', true); return; }
+      const done = await act('terms-add', { terms: r.add });
+      if (!done) return;
+      bring.wordsOut.replaceChildren(p('Copied. You can edit them in Moderation, under Always delete these words.', ''));
+      toast(`Copied ${some(done.added.length, 'word')}`, false, () => act('terms-remove', { terms: done.added }, 'Removed again').then((x) => x && bring.wordsOut.replaceChildren()));
+    }, 'main')].filter(Boolean));
+}
+async function lookRewards() {
+  const r = await act('rewards-look');
+  if (!r) return;
+  if (!r.rewards.length) { bring.rewardsOut.replaceChildren(p('No other rewards found on your channel.', '')); return; }
+  const list = r.rewards.map((w) => {
+    const on = check(`${w.title}, ${w.cost} points`, false);
+    const what = select([['alert', 'Show an alert'], ['scene', 'Switch OBS scene for a while']], 'alert'); const scene = select(S.obs.scenes, ''); const secs = num(10, 1);
+    const more = el('div', { class: 'grid', hidden: true }, field('Scene', scene), field('For how long (seconds)', secs));
+    const opts = el('div', { hidden: true }, field('What it does', what), more);
+    on.input.onchange = () => { opts.hidden = !on.input.checked; };
+    what.onchange = () => { more.hidden = what.value !== 'scene'; };
+    return { on: on.input, read: () => ({ id: w.id, action: what.value, scene: scene.value, seconds: secs.value }), node: el('div', { class: 'reward' }, on.node, opts) };
+  });
+  bring.rewardsOut.replaceChildren(el('div', {}, ...list.map((x) => x.node)), btn('Use the ticked ones', () => act('rewards-link', { rewards: list.filter((x) => x.on.checked).map((x) => x.read()) }).then((d) => {
+    if (!d) return;
+    toast(`MARVIN now reacts to ${some(d.added, 'reward')}`); rebuildRewards();
+    bring.rewardsOut.replaceChildren(p('Done. You can see them in Commands, under Channel point rewards.', ''));
+  }), 'main'));
 }
 
 // ---------- shell ----------

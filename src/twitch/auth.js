@@ -6,6 +6,7 @@ export const SCOPES = [
   'moderator:manage:shield_mode', 'moderator:manage:shoutouts',
   'moderator:read:followers', 'channel:read:subscriptions', 'bits:read',
   'channel:manage:polls', 'channel:manage:predictions', 'channel:manage:redemptions',
+  'moderator:read:blocked_terms', // only for copying your blocked words; everything else works without it
 ];
 
 /** Twitch device-code login: no client secret, no redirect URL. Emits 'login', 'logout', 'device'. */

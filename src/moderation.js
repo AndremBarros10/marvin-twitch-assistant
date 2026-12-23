@@ -16,11 +16,17 @@ export function normalize(s) {
 
 const esc = (c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Match a word despite l33t, accents, st-re-tched letters and s.e.p.a.r.a.t.o.r.s, but not inside longer words. */
+/** Twitch's own word lists use * at either end for "anything may be attached here". */
+export const bare = (term) => term.trim().replace(/^\*+|\*+$/g, '').trim();
+
+/** Match a word despite l33t, accents, st-re-tched letters and s.e.p.a.r.a.t.o.r.s, but not inside longer words, unless it has a * at that end. */
 export function termRegex(term) {
-  const body = [...normalize(term).trim()]
+  const core = normalize(bare(term)).trim();
+  if (!core) return /(?!)/; // never matches
+  const body = [...core]
     .map((c) => (/\s/.test(c) ? '\\s+' : `${esc(c)}+[._*\\-]*`)).join('');
-  return new RegExp(`(?<![\\p{L}\\p{N}])${body}s?(?![\\p{L}\\p{N}])`, 'u');
+  const t = term.trim();
+  return new RegExp(`${t.startsWith('*') ? '' : '(?<![\\p{L}\\p{N}])'}${body}${t.endsWith('*') ? '' : 's?(?![\\p{L}\\p{N}])'}`, 'u');
 }
 
 // Small starter list of unambiguous slurs in English and Portuguese (Portugal and Brazil). Add your own in the dashboard.

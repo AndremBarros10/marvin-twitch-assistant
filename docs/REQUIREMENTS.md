@@ -136,6 +136,16 @@ These need a Twitch Affiliate or Partner channel.
 | HIS-4 | Forget a viewer on request everywhere in the history, keeping totals. Drop viewers from the list after a year away. | Test |
 | HIS-5 | Greet regulars by name when personality is set to Chatty. | Test |
 
+### 4.9 Bringing in an existing setup
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| IMP-1 | List the streamer's own browser sources in OBS without showing, logging or saving their addresses, which hold private keys. | Test |
+| IMP-2 | Use the streamer's own source in place of an overlay, and go back. Never move, change, hide or delete the streamer's own. | Test and OBS (with image sources standing in) |
+| IMP-3 | Warn when a swapped source is hidden, or overlaps a MARVIN overlay. | Test and OBS (overlap only) |
+| IMP-4 | Copy blocked words from Twitch after showing what was found, with undo. | Test |
+| IMP-5 | React to rewards made on Twitch. Never refund, complete or delete them. | Test |
+
 ## 5. Non-functional requirements
 
 | ID | Requirement | Checked |

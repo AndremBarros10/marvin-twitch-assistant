@@ -170,4 +170,36 @@ test('pages in a real browser', { skip: !chromium && 'Playwright is not installe
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent')), '#2244cc');
     await page.close();
   });
+
+  await t.test('Setup brings in your overlays, words and rewards', async () => {
+    const sent = [];
+    const bad = '<img src=x onerror="window.hacked=1">';
+    app.auth = { missingScopes: [], user: { login: 'streamer' } };
+    app.helix = { blockedTerms: async () => [{ text: 'spoil*' }, { text: bad }], rewards: async () => [{ id: 'tw', title: bad, cost: 200, refundable: false }] };
+    const before = app.obs;
+    app.obs = { state: { connected: true, scene: 'Game', scenes: ['Game'], sources: [], error: '' }, refresh: async () => {}, look: async () => [{ name: 'SE all in one', from: 'StreamElements', looks: '', scenes: ['Game'] }, { name: 'Chat box', from: 'Streamlabs', looks: 'Chat', scenes: [] }], useOwn: async (n) => { sent.push(n); return ['Look at this.']; } };
+    const page = await open('/');
+    await page.locator('#tabs button', { hasText: 'Setup' }).click();
+    await page.getByRole('button', { name: 'Look in OBS' }).click();
+    assert.equal(await page.locator('.bring label', { hasText: /^Chat/ }).locator('select').inputValue(), 'Chat box', 'suggests the obvious one');
+    await page.locator('.bring label', { hasText: /^Goals/ }).locator('select').selectOption('SE all in one');
+    await page.getByRole('button', { name: 'Use these' }).click();
+    await page.getByText('Look at this.').waitFor();
+    assert.deepEqual(sent, [{ Alerts: '', Chat: 'Chat box', Goals: 'SE all in one', Poll: '', 'Latest events': '' }]);
+    await page.getByRole('button', { name: 'Look for blocked words' }).click();
+    await page.getByRole('button', { name: 'Copy 2 words to MARVIN' }).click();
+    await page.locator('#toast-undo').click();
+    await page.waitForTimeout(150);
+    assert.ok(!app.config.data.moderation.blockedTerms.includes('spoil*'), 'undo takes them out again');
+    await page.getByRole('button', { name: 'Look for rewards' }).click();
+    await page.locator('.reward input[type=checkbox]').check();
+    await page.getByRole('button', { name: 'Use the ticked ones' }).click();
+    await page.waitForTimeout(150);
+    assert.equal(app.config.data.rewards[0].linked, true);
+    app.auth.missingScopes = ['moderator:read:blocked_terms']; app.changed();
+    await page.getByRole('button', { name: 'Allow on Twitch' }).waitFor();
+    assert.equal(await page.evaluate(() => window.hacked), undefined);
+    app.obs = before; app.setConfig('rewards', []); app.setConfig('ownOverlays', {});
+    await page.close();
+  });
 });

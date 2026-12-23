@@ -48,6 +48,25 @@ export class Helix {
   async followerCount() { return (await this.call('GET', 'channels/followers', { query: { broadcaster_id: this.me, first: 1 } })).total; }
   async subCount() { return (await this.call('GET', 'subscriptions', { query: { broadcaster_id: this.me, first: 1 } })).total; }
 
+  /** Every page of a list, up to 2000 entries. */
+  async all(path, query) {
+    const out = []; let after;
+    do {
+      const r = await this.call('GET', path, { query: { ...query, first: 100, ...(after && { after }) } });
+      out.push(...r.data ?? []);
+      after = r.data?.length ? r.pagination?.cursor : undefined;
+    } while (after && out.length < 2000);
+    return out;
+  }
+  blockedTerms() { return this.all('moderation/blocked_terms', this.modQuery); }
+  /** Rewards on the channel. `mine` marks the ones this app made, which are the only ones it may refund. */
+  async rewards() {
+    const get = async (only) => (await this.call('GET', 'channel_points/custom_rewards', { query: { broadcaster_id: this.me, only_manageable_rewards: only } })).data ?? [];
+    const [all, own] = await Promise.all([get(false), get(true)]);
+    const ids = new Set(own.map((r) => r.id));
+    return all.map((r) => ({ id: r.id, title: r.title, cost: r.cost, refundable: ids.has(r.id) && !r.should_redemptions_skip_queue }));
+  }
+
   async startPoll(title, choices, duration) {
     return (await this.call('POST', 'polls', { body: { broadcaster_id: this.me, title, choices: choices.map((t) => ({ title: t })), duration } })).data[0];
   }

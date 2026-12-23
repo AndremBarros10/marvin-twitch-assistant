@@ -66,13 +66,15 @@ export const DEFAULTS = {
     autoLive: true,
   },
   rewards: [],
+  // Your own OBS sources to use instead of MARVIN's overlays. Blank means MARVIN's.
+  ownOverlays: { Alerts: '', Chat: '', Goals: '', Poll: '', 'Latest events': '' },
 };
 
 const ITEM = {
   commands: { name: '', reply: '', level: 'everyone', cooldown: 10, enabled: true },
   timers: { text: '', minutes: 20, minLines: 5, enabled: true },
   goals: { metric: 'followers', label: '', target: 100, enabled: true },
-  rewards: { id: '', title: '', cost: 100, action: 'alert', scene: '', seconds: 10 },
+  rewards: { id: '', title: '', cost: 100, action: 'alert', scene: '', seconds: 10, linked: false, refundable: true },
 };
 const ENUMS = {
   level: ['everyone', 'sub', 'vip', 'mod', 'broadcaster'],
