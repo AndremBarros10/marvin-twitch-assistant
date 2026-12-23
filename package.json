@@ -1,0 +1,19 @@
+{
+  "name": "twitch-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Live Twitch assistant: chat moderation, OBS overlays, alerts and commands, running on the streamer's PC.",
+  "scripts": {
+    "start": "node src/index.js",
+    "demo": "node src/index.js --demo",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "obs-websocket-js": "^5.0.6",
+    "ws": "^8.18.0"
+  }
+}

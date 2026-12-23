@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Moderator, findDomains } from '../src/moderation.js';
+import { DEFAULTS } from '../src/config.js';
+
+const make = (over = {}) => new Moderator(() => ({ ...DEFAULTS.moderation, ...over }));
+let n = 0;
+const msg = (text, roles = {}, user) => ({ userId: user ?? `u${++n}`, login: user ?? `u${n}`, text, roles });
+const act = (text, over, roles) => make(over).evaluate(msg(text, roles)).action;
+
+test('ordinary chat is left alone', () => {
+  for (const t of ['hello!', 'that was sick', 'what do I do...then?', 'lol.me too', 'I main Node.js', 'ok.so what now', 'version 1.2.3', 'GG', 'my friend Kike says hi', 'he is from Niger', 'snigger', 'qué onda, ¿cómo están?', 'Olá, tudo bem? Não acredito', 'best stream ever', '🔥🔥🔥', 'https://www.youtube.com/watch?v=x', 'clips.twitch.tv/abc', 'free Palworld skin when', 'the followers of Hades are cheap mobs']) {
+    const r = make().evaluate(msg(t));
+    assert.equal(r.action, 'allow', `${t} -> ${JSON.stringify(r)}`);
+  }
+});
+test('slurs time out even when disguised, and suggest a ban', () => {
+  for (const t of ['faggot', 'f4ggot', 'f.a.g.g.o.t', 'FAAAGGGOT!!', 'fággots', 'f\u200baggot']) {
+    const r = make().evaluate(msg(t));
+    assert.equal(r.action, 'timeout', t);
+    assert.ok(r.suggestBan);
+  }
+});
+test('scams with a link time out; without one they go to review', () => {
+  for (const t of ['Best viewers and followers on streamgrow dot com', 'Cheap viewers on streamboo.com', 'buy followers bigfollows . com']) assert.equal(act(t), 'timeout', t);
+  assert.equal(act('wanna buy followers lol'), 'review');
+});
+test('links: allow list, subdomains, lookalikes, VIPs', () => {
+  assert.equal(act('see coolclips.xyz/abc'), 'delete');
+  assert.equal(act('https://twitch.tv@evil.com/x'), 'delete');
+  assert.equal(act('https://twitch.tv.evil.com'), 'delete');
+  assert.equal(act('nottwitch.tv'), 'delete');
+  assert.equal(act('discord.gg/abc', {}, { vip: true }), 'allow');
+  assert.deepEqual(findDomains('go to https://Example.com:8080/x'), ['example.com']);
+});
+test('permit allows exactly one link', () => {
+  const m = make();
+  m.permit('Bob', 0);
+  assert.equal(m.evaluate(msg('foo.com', {}, 'bob'), 1000).action, 'allow');
+  assert.equal(m.evaluate(msg('foo.com', {}, 'bob'), 2000).action, 'delete');
+});
+test('strikes lead to a timeout; repeats and floods are caught', () => {
+  const m = make();
+  const go = (t, at) => m.evaluate(msg(t, {}, 'spam'), at).action;
+  assert.deepEqual([go('a.com', 0), go('b.com', 1000), go('c.com', 2000)], ['delete', 'delete', 'timeout']);
+  const r = make();
+  assert.deepEqual([0, 1, 2].map((i) => r.evaluate(msg('one more run', {}, 'x'), i * 1000).action), ['allow', 'allow', 'delete']);
+  const f = make();
+  assert.equal([...Array(7)].map((_, i) => f.evaluate(msg(`msg number ${'abcdefg'[i]}`, {}, 'y'), i * 100).action).at(-1), 'delete');
+});
+test('mods and streamer are exempt; custom and watched words work', () => {
+  assert.equal(act('evil.com', {}, { mod: true }), 'allow');
+  assert.equal(act('spoiler: B0SS dies', { blockedTerms: ['boss'] }), 'delete');
+  assert.equal(act('bossy', { blockedTerms: ['boss'] }), 'allow');
+  assert.equal(act('c++ (lol)', { blockedTerms: ['(lol)'] }), 'delete');
+  assert.equal(act('kys'), 'review');
+});
+test('worst-case input stays fast', () => {
+  const m = make({ blockedTerms: ['aaaaaaaa', 'a b c d'] });
+  for (const s of ['a'.repeat(500), 'a.'.repeat(250), 'a_*-'.repeat(125), 'buy '.repeat(125), 'x-'.repeat(250), 'dot '.repeat(125)]) {
+    const t = performance.now();
+    m.evaluate(msg(s));
+    assert.ok(performance.now() - t < 50, `${s.slice(0, 12)} took ${performance.now() - t}ms`);
+  }
+});

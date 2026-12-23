@@ -1,0 +1,148 @@
+# Twitch Assistant: requirements and features
+
+| | |
+| --- | --- |
+| Version | 1.0.0 |
+| Date | 2026-12-23 |
+| Status | Built and tested against a simulated Twitch. Not yet run on a real Twitch channel. |
+
+## 1. Purpose
+
+Twitch Assistant runs on the streamer's PC during a live stream. It moderates chat, answers commands, and provides the on-screen components viewers expect: alerts, chat box, goals, polls and break scenes. The streamer controls it from one dashboard.
+
+## 2. Users
+
+| User | What they need |
+| --- | --- |
+| Streamer | Set it up once, then stream without watching chat for spam. Make the final call on bans. |
+| Moderators | Manage commands, permit links and give shoutouts from Twitch chat. |
+| Viewers | Use commands, and see their support acknowledged on stream. |
+
+## 3. Product decisions
+
+| Decision | Choice for version 1 |
+| --- | --- |
+| Streaming software | OBS Studio |
+| Moderation method | Rules only. No AI and no usage cost. |
+| Moderation authority | Acts on clear cases. Unclear cases and every ban go to the streamer. |
+| Bot identity | Posts as the streamer's own account. |
+| Where it runs | On the streamer's PC. No hosted service. |
+
+## 4. Functional requirements
+
+Everything in this section is in version 1. The **Checked** column says how each item was tested:
+
+- **Test**: automated test, with Twitch and, where needed, OBS simulated
+- **OBS**: run against OBS Studio 30.0.2
+- **Demo**: exercised in a browser in demo mode
+- **No**: built, but not tested yet
+
+### 4.1 Moderation
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| MOD-1 | Time out slurs, including disguised spellings, and suggest a ban. | Test |
+| MOD-2 | Time out scam and viewer-bot adverts that contain a link, and suggest a ban. Send viewer and follower adverts without a link to review. | Test |
+| MOD-3 | Delete links to sites that are not on the allowed list. | Test |
+| MOD-4 | Delete messages containing words the streamer has blocked. | Test |
+| MOD-5 | Delete repeated messages and message floods. | Test |
+| MOD-6 | Delete messages that tag too many people or use layout-breaking text. Optionally, delete messages that are mostly capitals. | No |
+| MOD-7 | Time out a viewer on the third deleted message within 10 minutes. The number is adjustable. | Test |
+| MOD-8 | Send watched words to review and keep the message off the stream overlay until approved. | Demo |
+| MOD-9 | Never ban without the streamer's decision. | Test |
+| MOD-10 | Never moderate the streamer or moderators. VIPs may post links and skip spam checks; this can be turned off. | Test |
+| MOD-11 | Log every action, and let the streamer undo timeouts and bans. | Test |
+| MOD-12 | Turn Twitch Shield Mode on or off with one button. | Test |
+
+### 4.2 Commands and timed messages
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| CMD-1 | Custom commands with a permission level, a cooldown and the placeholders `{user}`, `{args}`, `{uptime}` and `{count}`. | Test, except cooldown and `{count}` |
+| CMD-2 | Built-in `!commands` and `!uptime` for everyone. | Test (`!uptime`) |
+| CMD-3 | Built-in `!permit`, `!so` and `!cmd` for moderators. | Test (`!cmd`) |
+| CMD-4 | Timed messages, posted only while live and only after enough new chat lines. | Test |
+| CMD-5 | Never react to the bot's own messages. | Test |
+
+### 4.3 Alerts
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| ALR-1 | Alerts for follows, subs, resubs, gifted subs, bits, raids and channel point rewards. | Test, except new subs and bits |
+| ALR-2 | Each alert can be turned off, reworded and tested from the dashboard. Volume and duration are adjustable. | Demo (test button) |
+| ALR-3 | Minimum size for bits and raid alerts. | No |
+| ALR-4 | Show one alert at a time and queue the rest. | No |
+| ALR-5 | Leave a viewer's message out of an alert if it breaks the chat rules. | Test |
+| ALR-6 | Show one alert per gift, not one per recipient. | Test |
+
+### 4.4 Overlays and scenes
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| OVR-1 | Chat box with Twitch emotes. Deleted messages are removed from it. | Demo, except emotes |
+| OVR-2 | Follower and sub goal bars that update live. | Demo |
+| OVR-3 | Poll and prediction results on screen. | Demo (polls) |
+| OVR-4 | Bar with the latest follow, sub, cheer and raid. | Demo |
+| OVR-5 | Starting Soon scene with a countdown that begins when OBS switches to it. Break and Ending scenes. | Test and demo |
+| OVR-6 | Accent colour, channel name and scene text are editable. | Test (saving) |
+
+### 4.5 OBS
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| OBS-1 | Connect with a password, and reconnect by itself if OBS restarts. | OBS (connecting) |
+| OBS-2 | Create the break scenes and add the overlays to a new or existing scene, fitted to the canvas size. | OBS, with an image source standing in for the Browser source |
+| OBS-3 | Never change or remove the streamer's own scenes and sources. Running setup twice adds nothing twice. | OBS |
+| OBS-4 | Switch scenes from the dashboard. | OBS (the switch itself) |
+
+### 4.6 Polls, predictions and rewards
+
+These need a Twitch Affiliate or Partner channel.
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| ENG-1 | Start and end polls. | Demo (starting) |
+| ENG-2 | Start predictions, pay out a winner, or cancel and refund. | Test |
+| ENG-3 | Create channel point rewards that show an alert or switch to an OBS scene for a set time. | Test |
+| ENG-4 | Refund the viewer when a reward cannot run. | Test |
+| ENG-5 | Shout out raiders automatically. This can be turned off. | Test |
+
+## 5. Non-functional requirements
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| NFR-1 | Reconnect to Twitch by itself after a dropped connection, and refresh an expired login. | Test |
+| NFR-2 | Show clearly when Twitch or OBS is not connected. | Demo |
+| NFR-3 | Accept connections only from the same PC, and refuse requests from other websites. | Test |
+| NFR-4 | Never show Twitch tokens or the OBS password in the dashboard. | Test |
+| NFR-5 | Never run viewer text as code on any page. | No |
+| NFR-6 | Check a message against the rules in under 50 ms, even for hostile input. | Test |
+| NFR-7 | Keep settings when the program restarts. | Test |
+| NFR-8 | Offer a demo mode that never contacts Twitch. | Demo |
+
+## 6. What it needs
+
+- Node.js 20 or newer
+- OBS Studio 28 or newer, with its WebSocket server turned on
+- A Twitch account and a free Twitch developer app with client type Public
+
+## 7. Limits of version 1
+
+- Moderation stops when the program or the PC is off.
+- Rules cannot understand context. Twitch AutoMod should stay on as a second layer.
+- The built-in slur list is short and in English only. Other languages must be added by hand.
+- A message sent to review stays visible in Twitch chat until the streamer decides.
+- The review queue and action log are cleared when the program restarts.
+- There is no separate bot account, no custom alert sounds or images, and no support for other streaming software.
+
+## 8. Before the first public stream
+
+1. Connect a real Twitch account and confirm the dashboard shows "Twitch connected".
+2. Run **Set up OBS** and confirm every overlay appears in the preview.
+3. Send a test alert and confirm its sound is in an OBS recording.
+4. From a second, non-moderator account, post a link that is not on the allowed list and confirm it is deleted.
+5. Restart OBS and confirm the dashboard reconnects.
+
+## 9. Candidates for later versions
+
+These are ideas, not commitments: a separate bot account, custom alert sounds and images, AI review of unclear messages, larger word lists in more languages, and saved moderation history.
