@@ -54,10 +54,17 @@ Open http://localhost:4747. Demo mode uses made-up chat and never contacts Twitc
 4. Press **Set up OBS**. This adds three break scenes and puts the overlays on a new scene or on one you already have. Your existing scenes and sources aren't changed.
 5. Press **Test** next to an alert in the Overlays tab. If you see it but viewers wouldn't hear it, check that OBS is capturing Desktop Audio.
 
+## The dashboard at a glance
+
+The bar at the top of every tab says the most important thing right now: a message waiting for you, a lost connection, or that nothing needs you. MARVIN's face changes with it. **Shield Mode** is always in that bar, for a raid or hate attack.
+
+Banning takes two presses, and you can undo a ban or timeout from the message that follows or from the log. The page also fits a narrow OBS dock: add http://localhost:4747 under Docks > Custom Browser Docks.
+
 ## Scenes and camera
 
-- **Automatic switching:** pressing Start Streaming in OBS opens on Starting Soon. When the countdown ends, MARVIN switches to your live scene, so **your camera goes on air by itself**. In the Live tab you can add 2 minutes or stay where you are. Both switches can be turned off under Overlays > Scenes.
+- **Automatic switching:** pressing Start Streaming in OBS opens on Starting Soon. When the countdown ends, MARVIN switches to your live scene, so **your camera goes on air by itself**. The bar at the top of the dashboard counts down to it, and in the Live tab you can add 2 minutes or stay where you are. Both switches can be turned off under Overlays > Scenes.
 - **Camera:** in Overlays > Camera, choose a position, a size and your camera. The other overlays move out of the way.
+- **After an update that changes the overlays:** restart MARVIN, then restart OBS so it loads the new pages. Then press **Overlays > Camera > Apply to OBS** once, which gives each overlay its new size and place. If you moved overlays by hand, this puts them back in MARVIN's layout.
 
 ## Personality
 
@@ -67,7 +74,7 @@ Choose how talkative he is, his language, or turn him off under **Commands > Per
 
 ## Regulars and stream summaries
 
-- **While you're live:** chat marks each person's first message with "first time here" or how many streams they've joined. **Who is here** lists newcomers, people who came back, and regulars (3 or more streams).
+- **While you're live:** chat marks each person's first message as "first time here", "came back" or "regular" (3 or more streams). **Just arrived** lists the same people, newest first, with how many streams they've joined.
 - **After you end:** the **Streams** tab keeps a summary of each stream: viewers, chatters, followers, subs, bits, raids and moderation. **Copy summary** leaves the moderation part out.
 - **Regulars by name:** with personality set to Chatty, MARVIN greets regulars in chat and says how many streams they've joined.
 

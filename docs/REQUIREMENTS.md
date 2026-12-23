@@ -4,7 +4,7 @@
 | --- | --- |
 | Version | 1.3.0 |
 | Date | 2026-12-23 |
-| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 to 1.3 changes are tested automatically but not yet on a real channel. Of these, only 1.1 was also tried in OBS. Not yet used for a full live stream. |
+| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 to 1.3 changes are tested automatically but not yet on a real channel. Of these, only 1.1 was also tried in OBS. The redesigned dashboard and overlays are tested automatically and were checked in a browser, not yet in OBS. Not yet used for a full live stream. |
 
 ## 1. Purpose
 
@@ -52,7 +52,8 @@ Everything in this section is in version 1.3. The **Checked** column says how ea
 | MOD-9 | Never ban without the streamer's decision. | Test |
 | MOD-10 | Never moderate the streamer or moderators. VIPs may post links and skip spam checks; this can be turned off. | Test |
 | MOD-11 | Log every action, and let the streamer undo timeouts and bans. | Test |
-| MOD-12 | Turn Twitch Shield Mode on or off with one button. | Test |
+| MOD-12 | Turn Twitch Shield Mode on or off from any tab, with a confirmation. | Test (the switch itself) |
+| MOD-13 | Ask twice before a ban, and never move the decision buttons when a new message arrives. | Test |
 
 ### 4.2 Commands and timed messages
 
@@ -89,6 +90,7 @@ Everything in this section is in version 1.3. The **Checked** column says how ea
 | OVR-8 | Chat messages fade after a set time, and the overlay boxes can be made more or less solid. | Demo (appearance only) |
 | OVR-9 | When the stream starts, open on Starting Soon. Skipped if the stream dropped within the last 10 minutes. | Test |
 | OVR-10 | When the countdown ends, switch to the live scene, unless the streamer adds time, chooses to stay, or has moved to another scene. | Test |
+| OVR-11 | Long names, ten outcomes and extra goals stay readable inside their boxes. | Test |
 
 ### 4.5 OBS
 
@@ -99,6 +101,7 @@ Everything in this section is in version 1.3. The **Checked** column says how ea
 | OBS-3 | Never change or remove the streamer's own scenes and sources, except to position the camera they pick. Running setup twice adds nothing twice. | OBS |
 | OBS-4 | Switch scenes from the dashboard. | OBS (the switch itself) |
 | OBS-5 | Rename items made by version 1.0 from "SA" to "MARVIN", keeping their place. | OBS |
+| OBS-6 | Applying the layout also updates the size of overlays made by an earlier version. | Test |
 
 ### 4.6 Polls, predictions and rewards
 
@@ -145,6 +148,8 @@ These need a Twitch Affiliate or Partner channel.
 | NFR-6 | Check a message against the rules in under 50 ms, even for hostile input. | Test |
 | NFR-7 | Keep settings when the program restarts. | Test |
 | NFR-8 | Offer a demo mode that never contacts Twitch. | Demo |
+| NFR-9 | Say on every tab whether anything needs the streamer. | Test and demo |
+| NFR-10 | Keep text readable with any accent colour or viewer name colour, on the default box setting. | Test |
 
 ## 6. What it needs
 
