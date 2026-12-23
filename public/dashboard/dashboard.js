@@ -173,7 +173,7 @@ function buildSetup() {
   const id = txt(S.config.twitch.clientId);
   const url = txt(S.config.obs.url); const pass = el('input', { type: 'password', autocomplete: 'off', placeholder: S.config.obs.hasPassword ? 'Saved. Type to replace it.' : '' });
   setup.node = el('div', { class: 'wide' },
-    panel('1. Twitch', el('p', {}, 'Create an app at ', el('a', { href: 'https://dev.twitch.tv/console/apps/create', target: '_blank', rel: 'noopener' }, 'dev.twitch.tv'), '. The name must be unique, for example marvin-yourchannel. Use ', el('code', {}, 'http://localhost'), ' as the redirect URL, and set the client type to Public. Then paste its client ID here. You do not need a client secret.'),
+    panel('1. Twitch', el('p', {}, 'Create an app at ', el('a', { href: 'https://dev.twitch.tv/console/apps/create', target: '_blank', rel: 'noopener' }, 'dev.twitch.tv'), '. The name must be unique, for example marvin-yourchannel. Use ', el('code', {}, 'https://localhost'), ' as the redirect URL, and set the client type to Public. Then paste its client ID here. You do not need a client secret.'),
       field('Client ID', id), el('div', { class: 'btns' }, btn('Save and connect', async () => { if (await save('twitch', { clientId: id.value }, '')) { device = await act('login'); updateSetup(); } }, 'main')), setup.twitch),
     panel('2. OBS', el('p', {}, 'In OBS, open Tools, then WebSocket Server Settings. Tick Enable WebSocket server, then Show Connect Info to see the password.'),
       el('div', { class: 'grid' }, field('Address', url), field('Password', pass)), btn('Save and connect', () => save('obs', { url: url.value, password: pass.value, enabled: true }), 'main'), setup.obs));
