@@ -99,3 +99,10 @@ test('the app fills the summary from real events, and greets regulars by name wh
   const r = await app.action('history');
   assert.equal(r.streams.length, 4); assert.equal(r.streams[0].actions.length, 1); assert.equal(app.publicState().stream, null);
 });
+test('who is here lists the newest arrival first, with real numeric Twitch ids', (t) => {
+  const h = new History(path.join(folder(t), 'h.json'));
+  h.begin(T, T);
+  ['900', '5', '70'].forEach((id, i) => h.seen({ userId: id, login: `v${id}`, name: `v${id}`, roles: {} }, T + i * MIN));
+  h.seen({ userId: '900', login: 'v900', name: 'v900', roles: {} }, T + 9 * MIN);
+  assert.deepEqual(h.here().map((p) => p.id), ['70', '5', '900']);
+});

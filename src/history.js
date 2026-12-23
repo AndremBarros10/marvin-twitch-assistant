@@ -76,7 +76,7 @@ export class History {
     if (!p) {
       v.streams++;
       p = {
-        name: msg.name, messages: 0, streams: v.streams, days: v.streams > 1 ? daysBetween(v.last, now) : 0,
+        name: msg.name, at: now, messages: 0, streams: v.streams, days: v.streams > 1 ? daysBetween(v.last, now) : 0,
         status: v.streams === 1 ? 'new' : v.streams >= REGULAR_AFTER ? 'regular' : 'returning',
       };
       c.people[msg.userId] = p;
@@ -142,7 +142,7 @@ export class History {
   }
 
   /** Newest arrivals first. */
-  here() { return this.current ? Object.entries(this.current.people).filter(([, p]) => p.name !== FORGOTTEN).map(([id, { name, status, streams, days }]) => ({ id, name, status, streams, days })).reverse().slice(0, 60) : []; }
+  here() { return this.current ? Object.entries(this.current.people).filter(([, p]) => p.name !== FORGOTTEN).sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0)).map(([id, { name, status, streams, days }]) => ({ id, name, status, streams, days })).slice(0, 60) : []; }
 
   report() {
     return {
