@@ -29,7 +29,7 @@ It uses fixed rules rather than AI, so there are no usage costs. Your Twitch log
 
 MARVIN listens to your channel through Twitch's official API. It checks each message, acts on it, and sends alerts and chat to the overlay pages that OBS shows on stream.
 
-> **Status: version 1.2.0.** Version 1.0 worked on a real Twitch channel with OBS: login, commands, link removal, overlays, alerts with sound, and reconnecting to OBS were all checked by hand while offline. The new automatic scene switching, camera layout and personality still need that check. MARVIN hasn't been through a full live stream yet, and polls, predictions and channel points have only been tested against a simulated Twitch. Before your own first stream, go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream).
+> **Status: version 1.3.0.** Version 1.0 worked on a real Twitch channel with OBS: login, commands, link removal, overlays, alerts with sound, and reconnecting to OBS were all checked by hand while offline. The new automatic scene switching, camera layout, personality and stream summaries still need that check. MARVIN hasn't been through a full live stream yet, and polls, predictions and channel points have only been tested against a simulated Twitch. Before your own first stream, go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream).
 
 ## What you need
 
@@ -65,6 +65,14 @@ MARVIN is dry, a little tired, and on your side. He reacts to subs, gifts, bits 
 
 Choose how talkative he is, his language, or turn him off under **Commands > Personality**.
 
+## Regulars and stream summaries
+
+- **While you're live:** chat marks each person's first message with "first time here" or how many streams they've joined. **Who is here** lists newcomers, people who came back, and regulars (3 or more streams).
+- **After you end:** the **Streams** tab keeps a summary of each stream: viewers, chatters, followers, subs, bits, raids and moderation. **Copy summary** leaves the moderation part out.
+- **Regulars by name:** with personality set to Chatty, MARVIN greets regulars in chat and says how many streams they've joined.
+
+MARVIN starts counting from this version, only while you're live, and only people who chat. Names, message counts and the text of moderated messages are saved in `data/history.json` on your PC. He drops people from his viewer list after a year away, and you can make him forget anyone in the Streams tab. Old summaries keep names until you do.
+
 ## What moderation does
 
 | Message | What happens |
@@ -84,8 +92,8 @@ It never bans by itself. You and your mods are exempt. Rules can't read context,
 
 - Moderation stops when this program or your PC is off.
 - The bot talks as your own account.
-- Polls, predictions and channel points need Twitch Affiliate or Partner.
-- Settings and your Twitch login are stored in `data/`. Don't share that folder.
+- Polls and predictions need Twitch Affiliate or Partner. Channel point rewards may too.
+- Settings, stream history and your Twitch login are stored in `data/`. Don't share that folder.
 - The dashboard only accepts connections from this PC.
 
 See [requirements and features](docs/REQUIREMENTS.md) for the full version 1 scope.

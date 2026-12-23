@@ -26,6 +26,10 @@ server.listen(port, '127.0.0.1', async () => {
   await (demo ? startDemo() : startLive());
 });
 
+// Keep the stream history when the window is closed.
+process.on('exit', () => { try { app.history.save(); } catch { /* disk full or locked */ } });
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(0));
+
 // A bad moment mid-stream shouldn't take moderation down with it.
 process.on('unhandledRejection', (e) => {
   console.error('[error]', e);

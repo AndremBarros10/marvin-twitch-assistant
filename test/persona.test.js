@@ -24,7 +24,7 @@ const msg = (text, name = 'Vi', roles = {}) => ({ text, name, userId: name, role
 test('both languages have every line, with the same facts and nothing the filter would block', () => {
   assert.deepEqual(Object.keys(LINES.pt), Object.keys(LINES.en));
   const mod = new Moderator(() => new App({ dir: os.tmpdir() + '/none' }).config.data.moderation);
-  const need = { uptime: ['uptime'], saved: ['name'], resub: ['user', 'amount'], gift: ['user', 'amount'], cheer: ['user', 'amount'], raid: ['user'], sub: ['user'], follow: ['user'], hello: ['user'] };
+  const need = { uptime: ['uptime'], saved: ['name'], resub: ['user', 'amount'], gift: ['user', 'amount'], cheer: ['user', 'amount'], raid: ['user'], sub: ['user'], follow: ['user'], hello: ['user'], regular: ['user', 'amount'] };
   for (const set of Object.values(LINES)) for (const [key, lines] of Object.entries(set)) {
     assert.ok(lines.length >= 2);
     for (const l of lines) {

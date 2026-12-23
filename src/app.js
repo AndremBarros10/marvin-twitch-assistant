@@ -5,6 +5,7 @@ import { Config, JsonFile } from './config.js';
 import { Moderator } from './moderation.js';
 import { ChatBot } from './chatbot.js';
 import { Persona } from './persona.js';
+import { History } from './history.js';
 import { SCENES } from './obs.js';
 
 const text = (v, what, max = 100) => {
@@ -25,6 +26,7 @@ export class App extends EventEmitter {
     this.moderator = new Moderator(() => this.config.data.moderation);
     this.bot = new ChatBot(this);
     this.persona = new Persona(this);
+    this.history = new History(path.join(dir, 'history.json'));
     this.startedAt = null;
     this.twitch = { status: 'offline', detail: '', user: null };
     this.totals = { followers: null, subs: null };
@@ -93,6 +95,8 @@ export class App extends EventEmitter {
       prediction: this.prediction,
       shield: this.shield,
       countdownEndsAt: this.countdownEndsAt,
+      stream: this.history.summary(this.history.current),
+      here: this.history.here(),
       goLiveAfter: Boolean(this.goLiveAfter),
       liveScene: this.liveScene,
     };
@@ -121,6 +125,7 @@ export class App extends EventEmitter {
   addLog(entry) {
     const e = { id: randomUUID(), at: Date.now(), ...entry };
     push(this.log, e, 200);
+    this.history.moderated(e);
     this.changed();
     return e;
   }
@@ -147,13 +152,18 @@ export class App extends EventEmitter {
   // ---------- Twitch ----------
   async onConnected() {
     const [stream, shield] = await Promise.allSettled([this.helix.stream(), this.helix.getShield()]);
-    if (stream.status === 'fulfilled') this.startedAt = stream.value ? Date.parse(stream.value.started_at) : null;
+    if (stream.status === 'fulfilled') {
+      this.startedAt = stream.value ? Date.parse(stream.value.started_at) : null;
+      if (this.startedAt) this.history.begin(this.startedAt);
+      else this.history.closeStale();
+    }
     if (shield.status === 'fulfilled') this.shield = shield.value;
     await this.refreshTotals();
   }
 
   async refreshTotals() {
-    const [f, s] = await Promise.allSettled([this.helix.followerCount(), this.helix.subCount()]);
+    const [f, s, live] = await Promise.allSettled([this.helix.followerCount(), this.helix.subCount(), this.startedAt ? this.helix.stream() : null]);
+    if (live.status === 'fulfilled' && live.value) this.history.audience(live.value.viewer_count);
     if (f.status === 'fulfilled') this.totals.followers = f.value;
     if (s.status === 'fulfilled') this.totals.subs = s.value; // stays null when the channel has no subs yet
     this.changed();
@@ -187,28 +197,35 @@ export class App extends EventEmitter {
       case 'channel.chat.clear': return this.removeChat(() => true);
       case 'stream.online':
         this.startedAt = Date.parse(e.started_at);
+        this.history.begin(this.startedAt);
         this.persona.startStream(Date.now());
         this.changed();
         return this.config.data.persona.chattiness === 'quiet' ? undefined : this.persona.speak('live');
-      case 'stream.offline': this.startedAt = null; return this.changed();
+      case 'stream.offline': this.startedAt = null; this.history.end(); return this.changed();
       case 'channel.follow':
         if (this.totals.followers !== null) this.totals.followers++;
         this.latest.follow = e.user_name;
+        this.history.record('follows', e.user_name);
         return this.alert('follow', { user: e.user_name });
       case 'channel.subscribe':
         if (this.totals.subs !== null) this.totals.subs++;
         this.latest.sub = e.user_name;
+        if (!e.is_gift) this.history.record('subs', e.user_name);
         // Gifted subs get one alert for the gifter instead of one per person.
         return e.is_gift ? this.changed() : this.alert('sub', { user: e.user_name });
       case 'channel.subscription.message':
         this.latest.sub = e.user_name;
+        this.history.record('resubs', e.user_name);
         return this.alert('resub', { user: e.user_name, amount: e.cumulative_months, message: e.message?.text });
       case 'channel.subscription.gift':
+        this.history.record('gifts', e.total);
         return this.alert('gift', { user: e.is_anonymous ? 'Anonymous' : e.user_name, amount: e.total });
       case 'channel.cheer':
+        this.history.record('bits', e.bits);
         this.latest.cheer = `${e.is_anonymous ? 'Anonymous' : e.user_name} (${e.bits})`;
         return this.alert('cheer', { user: e.is_anonymous ? 'Anonymous' : e.user_name, amount: e.bits, message: e.message });
       case 'channel.raid':
+        this.history.record('raids', `${e.from_broadcaster_user_name} (${e.viewers})`);
         this.latest.raid = `${e.from_broadcaster_user_name} (${e.viewers})`;
         this.alert('raid', { user: e.from_broadcaster_user_name, amount: e.viewers });
         if (this.config.data.scenes.autoShoutoutRaids && e.viewers >= this.config.data.alerts.raid.minimum) await this.shoutout(e.from_broadcaster_user_login);
@@ -249,6 +266,9 @@ export class App extends EventEmitter {
 
     // Anything not plainly fine stays off the stream overlay until you approve it.
     msg.verdict = verdict.action;
+    // Only people whose messages were fine count towards becoming a regular.
+    if (verdict.action === 'allow' && !own) msg.viewer = this.history.seen(msg);
+    if (msg.viewer?.first) this.changed();
     this.chat.push(msg);
     if (this.chat.length > 150) this.chat.shift();
     this.broadcast('chat', msg);
@@ -263,6 +283,7 @@ export class App extends EventEmitter {
   async enforce(msg, v) {
     const entry = { user: msg.name, userId: msg.userId, login: msg.login, text: msg.text, reason: v.reason, rule: v.rule, messageId: msg.id };
     if (v.action === 'review' || v.suggestBan) {
+      this.history.moderated({ kind: 'review' });
       push(this.review, { id: randomUUID(), at: Date.now(), ...entry, already: v.action === 'timeout' ? `Timed out for ${v.seconds}s` : '' }, 100);
       this.changed();
     }
@@ -341,7 +362,7 @@ export class App extends EventEmitter {
     const fn = Object.hasOwn(ACTIONS, name) && ACTIONS[name];
     if (!fn) throw new Error('Unknown action');
     const result = await fn(this, a);
-    this.changed();
+    if (name !== 'history') this.changed();
     return result ?? {};
   }
 }
@@ -363,6 +384,8 @@ const ACTIONS = {
     app.alert(a.kind, SAMPLE[a.kind], true);
   },
   countdown: (app, a) => app.startCountdown(Math.min(180, Math.max(1, Number(a.minutes) || app.config.data.scenes.starting.minutes))),
+  history: (app) => app.history.report(),
+  forget: (app, a) => { if (!app.history.forget(text(a.id, 'Viewer'))) throw new Error(`MARVIN has nothing saved about ${a.id}`); },
   'countdown-add': (app) => app.setCountdown(Math.max(Date.now(), app.countdownEndsAt ?? 0) + 120_000),
   'countdown-wait': (app, a) => { app.goLiveAfter = !a.wait; },
   arrange: async (app, a) => {

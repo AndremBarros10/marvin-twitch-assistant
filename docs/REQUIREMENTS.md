@@ -2,9 +2,9 @@
 
 | | |
 | --- | --- |
-| Version | 1.2.0 |
+| Version | 1.3.0 |
 | Date | 2026-12-23 |
-| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 and 1.2 changes are tested automatically and in OBS, but not yet on a real channel. Not yet used for a full live stream. |
+| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 to 1.3 changes are tested automatically and in OBS, but not yet on a real channel. Not yet used for a full live stream. |
 
 ## 1. Purpose
 
@@ -30,7 +30,7 @@ MARVIN (**M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**
 
 ## 4. Functional requirements
 
-Everything in this section is in version 1.2. The **Checked** column says how each item was tested:
+Everything in this section is in version 1.3. The **Checked** column says how each item was tested:
 
 - **Test**: automated test, with Twitch and, where needed, OBS simulated. ALR-4 and NFR-5 run in a real browser
 - **OBS**: run against OBS Studio 30.0.2
@@ -123,6 +123,16 @@ These need a Twitch Affiliate or Partner channel.
 | PER-5 | Work in English and Portuguese, with adjustable talkativeness and an off switch. | Test |
 | PER-6 | Show an on-screen character that blinks, changes expression and shows his lines. | Demo |
 
+### 4.8 Regulars and stream history
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| HIS-1 | While live, mark each chatter as new, returning or regular (3 or more streams). Skip the streamer, known bots and moderated messages. | Test |
+| HIS-2 | Save a summary of each stream: length, viewers, chatters, followers, subs, bits, raids and moderation. | Test |
+| HIS-3 | Treat a stream that drops for under 10 minutes as one stream, and survive a restart. | Test |
+| HIS-4 | Forget a viewer on request everywhere in the history, keeping totals. Drop viewers from the list after a year away. | Test |
+| HIS-5 | Greet regulars by name when personality is set to Chatty. | Test |
+
 ## 5. Non-functional requirements
 
 | ID | Requirement | Checked |
@@ -148,7 +158,7 @@ These need a Twitch Affiliate or Partner channel.
 - Rules cannot understand context. Twitch AutoMod should stay on as a second layer.
 - The built-in slur list is short and covers English and Portuguese. Other languages must be added by hand.
 - A message sent to review stays visible in Twitch chat until the streamer decides.
-- The review queue and action log are cleared when the program restarts.
+- The review queue and undo buttons are cleared when the program restarts. The history keeps up to 100 moderation actions per stream.
 - There is no separate bot account, no custom alert sounds or images, and no support for other streaming software.
 
 ## 8. Before the first public stream
@@ -161,4 +171,4 @@ These need a Twitch Affiliate or Partner channel.
 
 ## 9. Candidates for later versions
 
-These are ideas, not commitments: a separate bot account, custom alert sounds and images, AI review of unclear messages, larger word lists in more languages, and saved moderation history.
+These are ideas, not commitments: a separate bot account, custom alert sounds and images, AI review of unclear messages and larger word lists in more languages.

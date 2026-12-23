@@ -5,6 +5,7 @@ const id = () => `demo-${++n}`;
 export function demoHelix(app) {
   const ok = async () => ({});
   let poll; let prediction;
+  const started = new Date(Date.now() - 47 * 60_000).toISOString();
   return {
     me: '1',
     say: async (text) => { setTimeout(() => app.handleEvent('channel.chat.message', chat('You', text, ['broadcaster'], '#ff6a3d')), 60); },
@@ -14,7 +15,7 @@ export function demoHelix(app) {
     unban: ok, setShield: ok, getShield: async () => false, shoutout: ok, deleteReward: ok, finishRedemption: ok,
     findUser: async (login) => ({ id: '9', login, display_name: login }),
     channelOf: async () => ({ game_name: 'Hades II' }),
-    stream: async () => ({ started_at: new Date(Date.now() - 47 * 60_000).toISOString() }),
+    stream: async () => ({ started_at: started, viewer_count: 9 + Math.floor(Math.random() * 6) }),
     followerCount: async () => 83, subCount: async () => 6,
     createReward: async (title) => ({ id: id(), title }),
     startPoll: async (title, choices, duration) => {
@@ -58,6 +59,7 @@ const EVENTS = [
 ];
 
 export function runDemo(app) {
+  if (!app.history.streams.length) seed(app.history);
   let i = 0;
   const step = () => {
     app.handleEvent('channel.chat.message', chat(...LINES[i % LINES.length]));
@@ -66,4 +68,20 @@ export function runDemo(app) {
   };
   step();
   return setInterval(step, 2500);
+}
+
+/** Three made-up earlier streams, so regulars and summaries have something to show. */
+function seed(h) {
+  const live = h.current;
+  h.current = null;
+  const DAY = 86_400_000;
+  [[9, ['pixelmoth', 'Juno_K']], [5, ['pixelmoth', 'Juno_K', 'tacowizard']], [2, ['pixelmoth', 'Juno_K', 'ModMara']]].forEach(([ago, names], i) => {
+    const at = Date.now() - ago * DAY;
+    h.begin(at, at);
+    names.forEach((name, n) => { for (let k = 0; k < 14 - n * 4; k++) h.seen({ userId: `u-${name}`, login: name.toLowerCase(), name, roles: {} }, at + k * 60_000); });
+    h.audience(6 + i * 2, at + 60_000);
+    h.record('follows', ['ember_fox', 'nightowl', 'lumi'][i], at + 60_000);
+    h.end(at + (95 + i * 20) * 60_000);
+  });
+  h.current = live;
 }

@@ -5,7 +5,7 @@ let S = null;
 let tab = 'Live';
 let chat = [];
 let device = null;
-const TABS = ['Live', 'Moderation', 'Commands', 'Overlays', 'Setup'];
+const TABS = ['Live', 'Streams', 'Moderation', 'Commands', 'Overlays', 'Setup'];
 
 let toastTimer;
 function toast(msg, err) {
@@ -43,6 +43,7 @@ function buildLive() {
   live.log = el('div', { class: 'scroll' });
   live.scenes = el('div', { class: 'btns' });
   live.shield = el('div');
+  live.here = el('div', { class: 'scroll' });
   live.vote = el('div');
   const title = el('input', { placeholder: 'Question', maxLength: 60, 'aria-label': 'Question' });
   const choices = el('textarea', { placeholder: 'One choice per line', 'aria-label': 'Choices' });
@@ -52,10 +53,12 @@ function buildLive() {
   live.node = el('div', { class: 'live' },
     panel('Chat', live.feed, el('form', { class: 'say', onsubmit: (e) => { e.preventDefault(); if (say.value.trim()) act('say', { text: say.value }).then((r) => { if (r) say.value = ''; }); } }, say, el('button', {}, 'Send'))),
     el('div', { class: 'col' }, panel('Needs your decision', live.review), panel('What MARVIN did', live.log)),
-    el('div', { class: 'col' }, panel('Scenes', live.scenes), panel('Raid or hate attack', live.shield), panel('Poll or prediction', live.vote, live.form)));
+    el('div', { class: 'col' }, panel('Scenes', live.scenes), panel('Who is here', live.here), panel('Raid or hate attack', live.shield), panel('Poll or prediction', live.vote, live.form)));
   live.feed.replaceChildren(...chat.map(line));
 }
-const line = (m) => el('div', { 'data-id': m.id, class: m.verdict === 'allow' ? '' : 'held' }, el('b', { style: { color: readable(m.color) } }, m.name), ' ', ...messageParts(m), m.verdict !== 'allow' && el('i', {}, ' (held off stream)'));
+const ago = (d) => (d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`);
+const viewerTag = (v) => (v.status === 'new' ? 'first time here' : `${v.streams} streams, last seen ${ago(v.days)}`);
+const line = (m) => el('div', { 'data-id': m.id, class: m.verdict === 'allow' ? '' : 'held' }, el('b', { style: { color: readable(m.color) } }, m.name), m.viewer?.first && el('i', { class: `tag ${m.viewer.status}` }, viewerTag(m.viewer)), ' ', ...messageParts(m), m.verdict !== 'allow' && el('i', {}, ' (held off stream)'));
 function addLine(m) {
   chat.push(m);
   if (chat.length > 150) chat.shift();
@@ -89,6 +92,12 @@ function updateLive() {
       starting && S.config.scenes.autoLive && btn(S.goLiveAfter ? "Don't switch" : 'Switch after all', () => act('countdown-wait', { wait: S.goLiveAfter })),
       ...S.obs.scenes.map((s) => btn(s, () => act('obs-scene', { scene: s }), s === S.obs.scene ? 'main' : '')), btn('Restart countdown', () => act('countdown', {}, 'Countdown restarted'))]
     : el('p', { class: 'dim' }, S.obs.error || 'OBS is not connected')));
+  draw(live.here, [S.here, Boolean(S.stream)], () => {
+    if (!S.stream) return el('p', { class: 'dim' }, 'Fills up with the people chatting while you are live.');
+    if (!S.here.length) return el('p', { class: 'dim' }, 'Nobody has chatted yet.');
+    const group = (status, title) => { const l = S.here.filter((p) => p.status === status); return l.length ? [el('h3', {}, `${title} (${l.length})`), ...l.map((p) => el('p', {}, el('b', {}, p.name), p.status !== 'new' && el('span', { class: 'dim' }, ` ${viewerTag(p)}`)))] : []; };
+    return [...group('new', 'First time here'), ...group('returning', 'Came back'), ...group('regular', 'Regulars')];
+  });
   draw(live.shield, S.shield, () => [el('p', { class: 'dim' }, 'Shield Mode locks chat down using the rules you set in Twitch.'), btn(S.shield ? 'Turn Shield Mode off' : 'Turn Shield Mode on', () => act('shield', { on: !S.shield }), S.shield ? 'main' : 'bad')]);
   const running = (S.poll && !S.poll.done) || (S.prediction && !S.prediction.done);
   live.form.hidden = Boolean(running);
@@ -153,7 +162,7 @@ function buildRewards() {
   const scene = select(S.obs.scenes, '');
   const extra = el('div', { class: 'grid', hidden: true }, field('Scene', scene), field('For how long (seconds)', secs));
   what.onchange = () => { extra.hidden = what.value !== 'scene'; };
-  return panel('Channel point rewards', el('p', { class: 'dim' }, 'Needs Twitch Affiliate or Partner. Twitch only lets MARVIN run rewards it created, so make them here.'),
+  return panel('Channel point rewards', el('p', { class: 'dim' }, 'Twitch has opened channel points to more streamers, but may still require Affiliate or Partner for rewards made by apps. Twitch only lets MARVIN run rewards it created, so make them here.'),
     ...S.config.rewards.map((r) => el('div', { class: 'item' }, `${r.title} (${r.cost} points): ${r.action === 'scene' ? `shows ${r.scene} for ${r.seconds}s` : 'shows an alert'} `, btn('Delete', () => act('reward-delete', { id: r.id }, 'Deleted').then(reloadSoon)))),
     el('div', { class: 'grid' }, field('Name', title), field('Cost', cost), field('What it does', what)), extra,
     btn('Create reward', () => act('reward-create', { title: title.value, cost: cost.value, action: what.value, scene: scene.value, seconds: secs.value }, 'Reward created').then((r) => r && reloadSoon()), 'main'));
@@ -197,6 +206,40 @@ function buildCamera() {
 }
 
 const setup = {};
+const long = (min) => (min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`);
+const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function facts(s) {
+  return [
+    ['Length', long(s.minutes)], ['Viewers', s.peak ? `${s.average} on average, ${s.peak} at most` : 'not measured'],
+    ['Chat', `${some(s.messages, 'message')} from ${some(s.chatters, 'person', 'people')}`],
+    ['People', `${s.newcomers} first time, ${s.returning} came back, ${some(s.regulars, 'regular')}`],
+    ['New followers', s.follows.length ? `${s.follows.length}: ${s.follows.join(', ')}` : '0'],
+    (s.subs.length || s.resubs.length || s.gifts) && ['Subs', `${s.subs.length} new, ${s.resubs.length} renewed, ${s.gifts} gifted`],
+    s.bits && ['Bits', String(s.bits)], s.raids.length && ['Raids', s.raids.join(', ')],
+    s.top.length && ['Most active', s.top.slice(0, 5).map((p) => `${p.name} (${p.messages})`).join(', ')],
+    ['Moderation', `${s.moderation.delete} deleted, ${some(s.moderation.timeout, 'timeout')}, ${some(s.moderation.ban, 'ban')}, ${s.moderation.review} sent to you`],
+  ].filter(Boolean);
+}
+const factList = (s) => el('dl', {}, ...facts(s).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
+const day = (t) => new Date(t).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+function buildStreams() {
+  streams.now = el('div');
+  const box = el('div', { class: 'wide' }, streams.now, el('p', { class: 'dim' }, 'Loading...'));
+  act('history').then((h) => {
+    if (!h) return;
+    box.replaceChildren(streams.now,
+      panel('Past streams', !h.streams.length && el('p', { class: 'dim' }, 'Your first summary appears here when you end a stream.'), ...h.streams.map((s, i) => el('details', { open: i === 0 && !S.stream }, el('summary', {}, el('b', {}, day(s.startedAt)), el('span', { class: 'dim' }, ` ${long(s.minutes)}, ${some(s.chatters, 'chatter')}, ${some(s.follows.length, 'new follower')}`)), factList(s),
+        s.actions.length ? el('details', {}, el('summary', {}, 'What MARVIN and you moderated'), ...s.actions.map((a) => el('p', {}, el('span', { class: 'dim' }, `${time(a.at)} `), `${DID[a.kind]} `, el('b', {}, a.user), ` ${a.text} `, el('span', { class: 'dim' }, a.reason ?? '')))) : null,
+        btn('Copy summary', () => navigator.clipboard.writeText([`Stream summary, ${day(s.startedAt)}`, ...facts(s).filter(([k]) => k !== 'Moderation').map(([k, v]) => `${k}: ${v}`)].join('\n')).then(() => toast('Copied')))))),
+      panel('Your regulars', el('p', { class: 'dim' }, `People who chatted in at least 3 streams. MARVIN has met ${some(h.known, 'person', 'people')} since he started counting, and forgets anyone away for a year. This stays on your PC.`),
+        el('form', { class: 'person', onsubmit: (e) => { e.preventDefault(); const name = e.target.elements.who.value.trim(); if (name) act('forget', { id: name }, `Forgot ${name}`).then((r) => r && reloadSoon()); } }, el('input', { name: 'who', placeholder: 'Forget anyone by name', 'aria-label': 'Name to forget' }), el('button', {}, 'Forget')),
+        ...h.regulars.map((v) => el('div', { class: 'item person' }, el('span', {}, el('b', {}, v.name), el('span', { class: 'dim' }, ` ${v.streams} streams, ${some(v.messages, 'message')}, last seen ${ago(v.days)}`)), btn('Forget', () => act('forget', { id: v.id }, `Forgot ${v.name}`).then((r) => r && reloadSoon()))))));
+  });
+  return box;
+}
+const streams = {};
+const updateStreams = () => draw(streams.now, S.stream, () => S.stream && panel('This stream so far', factList(S.stream)));
+
 function buildSetup() {
   setup.twitch = el('div'); setup.obs = el('div');
   const id = txt(S.config.twitch.clientId);
@@ -222,7 +265,7 @@ function updateSetup() {
 }
 
 // ---------- shell ----------
-const BUILD = { Moderation: buildModeration, Commands: buildCommands, Overlays: buildOverlays, Setup: buildSetup };
+const BUILD = { Streams: buildStreams, Moderation: buildModeration, Commands: buildCommands, Overlays: buildOverlays, Setup: buildSetup };
 function show(t) {
   tab = t;
   $('tabs').replaceChildren(...TABS.map((x) => { const b = btn(x, () => show(x)); b.setAttribute('aria-current', x === tab); return b; }));
@@ -237,6 +280,7 @@ function update() {
   $('banner').textContent = 'Demo mode: chat and events are made up, and nothing reaches Twitch.';
   updateLive();
   if (tab === 'Setup') updateSetup();
+  if (tab === 'Streams') updateStreams();
 }
 connect({
   online(on) { if (!on && S) { $('banner').hidden = false; $('banner').textContent = 'Lost contact with MARVIN. Is it still running?'; } },

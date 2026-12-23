@@ -14,6 +14,7 @@ export const LINES = {
     raid: ['{user} brought {amount} friends. Everyone act natural.', 'Raid from {user}. Welcome, all {amount} of you. I only prepared one chair.'],
     live: ['We are live. I have checked everything twice. You are welcome.', 'And we are on. Places, everyone.'],
     hello: ['Hello, {user}. Good to see you.', '{user} is here. Now we can begin.', 'Welcome in, {user}. The good seats are still free.'],
+    regular: ['{user} is back. That makes {amount} streams. I keep count, fondly.', 'Ah, {user}. Stream number {amount}. Your usual seat?', '{user} again. {amount} streams now. I would miss you if I could.'],
     quiet: ['Chat has gone quiet. I can hear my own fan.', 'Question for chat: what should we play next? Asking for a machine.', 'If anyone is typing, take your time. I have nowhere to be.'],
     answer: ['Yes. Do not make me say it twice.', 'No, but I admire the optimism.', 'My calculations say maybe. They took hours.', 'Ask me again after this run.', 'Signs point to yes. The signs are also tired.', 'I would not bet my processor on it.'],
     chat: ['You called? I was only running the entire stream.', 'I am fine. Thank you for asking. You did ask, right?', 'Present. Functional. Mostly cheerful.', 'I heard my name. It had better be a compliment.'],
@@ -30,13 +31,14 @@ export const LINES = {
     raid: ['{user} trouxe {amount} amigos. Ajam com naturalidade.', 'Raid de {user}. Boas-vindas a todos os {amount}. Só preparei uma cadeira.'],
     live: ['Estamos em live. Verifiquei tudo duas vezes. De nada.', 'E estamos no ar. Todos aos seus lugares.'],
     hello: ['Olá, {user}. Que bom ver-te.', '{user} chegou. Agora podemos começar.', 'Boas-vindas, {user}. Ainda há bons lugares.'],
+    regular: ['{user} voltou. Já são {amount} lives. Eu conto, com carinho.', 'Ah, {user}. Live número {amount}. O lugar de sempre?', '{user} outra vez. Já lá vão {amount} lives. Eu ia sentir a tua falta, se pudesse.'],
     quiet: ['O chat ficou em silêncio. Consigo ouvir a minha ventoinha.', 'Pergunta para o chat: o que jogamos a seguir? É para uma máquina amiga.', 'Se alguém está a escrever, sem pressa. Não tenho para onde ir.'],
     answer: ['Sim. Não me faças repetir.', 'Não, mas admiro o otimismo.', 'Os meus cálculos dizem talvez. Demoraram horas.', 'Pergunta outra vez depois desta partida.', 'Tudo indica que sim.', 'Eu não apostava o meu processador nisso.'],
     chat: ['Chamaram? Eu só estava a cuidar da live inteira.', 'Estou bem, obrigado por perguntar. Perguntaste, certo?', 'Presente. Funcional. Quase alegre.', 'Ouvi o meu nome. Espero que seja um elogio.'],
   },
 };
 
-const MOOD = { sub: 'happy', resub: 'happy', gift: 'wow', cheer: 'happy', raid: 'wow', follow: 'happy', live: 'happy', hello: 'happy', quiet: 'sleepy', offline: 'sleepy' };
+const MOOD = { sub: 'happy', resub: 'happy', gift: 'wow', cheer: 'happy', raid: 'wow', follow: 'happy', live: 'happy', hello: 'happy', regular: 'happy', quiet: 'sleepy', offline: 'sleepy' };
 const IN_CHAT = ['sub', 'resub', 'gift', 'cheer', 'raid'];
 export const SIGNATURE = '[MARVIN]';
 
@@ -102,7 +104,8 @@ export class Persona {
     this.greeted.add(msg.userId);
     if (first && this.cfg.chattiness === 'chatty' && this.app.startedAt && !msg.roles.broadcaster && !msg.text.startsWith('!') && now - this.lastHello >= 120_000) {
       this.lastHello = now;
-      await this.speak('hello', { user: msg.name });
+      const known = msg.viewer?.status === 'regular';
+      await this.speak(known ? 'regular' : 'hello', { user: msg.name, amount: msg.viewer?.streams });
     }
     return false;
   }
