@@ -1,4 +1,4 @@
-# Twitch Assistant: requirements and features
+# MARVIN: requirements and features
 
 | | |
 | --- | --- |
@@ -8,7 +8,7 @@
 
 ## 1. Purpose
 
-Twitch Assistant runs on the streamer's PC during a live stream. It moderates chat, answers commands, and provides the on-screen components viewers expect: alerts, chat box, goals, polls and break scenes. The streamer controls it from one dashboard.
+MARVIN (**M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**avigator) is a live assistant for Twitch streamers. It runs on the streamer's PC during a live stream. It moderates chat, answers commands, and provides the on-screen components viewers expect: alerts, chat box, goals, polls and break scenes. The streamer controls it from one dashboard.
 
 ## 2. Users
 

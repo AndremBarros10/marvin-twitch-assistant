@@ -1,9 +1,9 @@
 {
-  "name": "twitch-assistant",
+  "name": "marvin",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Live Twitch assistant: chat moderation, OBS overlays, alerts and commands, running on the streamer's PC.",
+  "description": "MARVIN, a live Twitch assistant: chat moderation, OBS overlays, alerts and commands, running on the streamer's PC.",
   "scripts": {
     "start": "node src/index.js",
     "demo": "node src/index.js --demo",

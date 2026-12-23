@@ -18,11 +18,11 @@ const app = new App({ dir, demo });
 const server = createServer(app, port);
 
 server.on('error', (e) => {
-  console.error(e.code === 'EADDRINUSE' ? `Port ${port} is in use. The assistant may already be running: http://localhost:${port}` : e);
+  console.error(e.code === 'EADDRINUSE' ? `Port ${port} is in use. MARVIN may already be running: http://localhost:${port}` : e);
   process.exit(1);
 });
 server.listen(port, '127.0.0.1', async () => {
-  console.log(`Twitch assistant ${demo ? '(demo) ' : ''}is running. Dashboard: http://localhost:${port}`);
+  console.log(`MARVIN ${demo ? '(demo) ' : ''}is running. Dashboard: http://localhost:${port}`);
   await (demo ? startDemo() : startLive());
 });
 

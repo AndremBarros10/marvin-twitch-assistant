@@ -1,4 +1,6 @@
-# Twitch assistant
+# MARVIN
+
+**M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**avigator: a live assistant for Twitch streamers.
 
 Runs on your PC while you stream. It moderates chat, runs commands and timed messages, and draws the alerts, chat box, goals, polls and scenes in OBS.
 

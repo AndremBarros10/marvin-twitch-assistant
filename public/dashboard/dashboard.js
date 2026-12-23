@@ -21,7 +21,7 @@ async function post(path, body = {}, done) {
     if (!r.ok) throw new Error(data.error);
     if (done) toast(done);
     return data;
-  } catch (e) { toast(e.message === 'Failed to fetch' ? 'The assistant is not running' : e.message, true); return null; }
+  } catch (e) { toast(e.message === 'Failed to fetch' ? 'MARVIN is not running' : e.message, true); return null; }
 }
 const act = (name, body, done) => post(`action/${name}`, body, done);
 const save = (section, body, done = 'Saved') => post(`config/${section}`, body, done);
@@ -51,7 +51,7 @@ function buildLive() {
   live.form = el('div', {}, field('Question', title), field('Choices', choices), field('Open for (seconds)', secs), el('div', { class: 'btns' }, btn('Start poll', () => start('poll')), btn('Start prediction', () => start('prediction'))));
   live.node = el('div', { class: 'live' },
     panel('Chat', live.feed, el('form', { class: 'say', onsubmit: (e) => { e.preventDefault(); if (say.value.trim()) act('say', { text: say.value }).then((r) => { if (r) say.value = ''; }); } }, say, el('button', {}, 'Send'))),
-    el('div', { class: 'col' }, panel('Needs your decision', live.review), panel('What the assistant did', live.log)),
+    el('div', { class: 'col' }, panel('Needs your decision', live.review), panel('What MARVIN did', live.log)),
     el('div', { class: 'col' }, panel('Scenes', live.scenes), panel('Raid or hate attack', live.shield), panel('Poll or prediction', live.vote, live.form)));
   live.feed.replaceChildren(...chat.map(line));
 }
@@ -100,7 +100,7 @@ function buildModeration() {
   const c = Object.fromEntries([['enabled', 'Moderate chat'], ['exemptVips', 'Let VIPs post links and skip spam checks'], ['slurFilter', 'Slurs'], ['scamFilter', 'Scams and viewer-bot adverts'], ['linkFilter', 'Links that are not on your allowed list'], ['repeatFilter', 'Repeated messages'], ['floodFilter', 'Sending messages too fast'], ['capsFilter', 'Mostly capitals']].map(([k, l]) => [k, check(l, m[k])]));
   const n = Object.fromEntries([['repeatCount', 'Same message within 30s'], ['floodCount', 'Messages within 10s'], ['mentionLimit', 'Most people tagged at once'], ['strikesBeforeTimeout', 'Deleted messages before a timeout'], ['spamTimeout', 'Spam timeout (seconds)'], ['severeTimeout', 'Slur and scam timeout (seconds)'], ['permitSeconds', '!permit lasts (seconds)']].map(([k, l]) => [k, { input: num(m[k], 1), label: l }]));
   const t = Object.fromEntries([['blockedTerms', 'Always delete these words, one per line'], ['watchTerms', 'Ask me about these words'], ['allowedDomains', 'Allowed sites']].map(([k, l]) => [k, { input: el('textarea', { value: m[k].join('\n') }), label: l }]));
-  return el('div', { class: 'wide' }, panel('Chat moderation', c.enabled.node, c.exemptVips.node, el('p', { class: 'dim' }, 'You and your mods are never moderated. The assistant deletes and times out by itself, and leaves bans to you.'),
+  return el('div', { class: 'wide' }, panel('Chat moderation', c.enabled.node, c.exemptVips.node, el('p', { class: 'dim' }, 'You and your mods are never moderated. MARVIN deletes and times out by itself, and leaves bans to you.'),
     el('h3', {}, 'What to catch'), ...['slurFilter', 'scamFilter', 'linkFilter', 'repeatFilter', 'floodFilter', 'capsFilter'].map((k) => c[k].node),
     el('p', { class: 'dim' }, 'The built-in slur list is short and covers English and Portuguese. Add more words below, and keep Twitch AutoMod on as a second layer.'),
     el('h3', {}, 'Words and sites'), ...Object.values(t).map((x) => field(x.label, x.input)),
@@ -138,7 +138,7 @@ function buildRewards() {
   const scene = select(S.obs.scenes, '');
   const extra = el('div', { class: 'grid', hidden: true }, field('Scene', scene), field('For how long (seconds)', secs));
   what.onchange = () => { extra.hidden = what.value !== 'scene'; };
-  return panel('Channel point rewards', el('p', { class: 'dim' }, 'Needs Twitch Affiliate or Partner. Twitch only lets the assistant run rewards it created, so make them here.'),
+  return panel('Channel point rewards', el('p', { class: 'dim' }, 'Needs Twitch Affiliate or Partner. Twitch only lets MARVIN run rewards it created, so make them here.'),
     ...S.config.rewards.map((r) => el('div', { class: 'item' }, `${r.title} (${r.cost} points): ${r.action === 'scene' ? `shows ${r.scene} for ${r.seconds}s` : 'shows an alert'} `, btn('Delete', () => act('reward-delete', { id: r.id }, 'Deleted').then(reloadSoon)))),
     el('div', { class: 'grid' }, field('Name', title), field('Cost', cost), field('What it does', what)), extra,
     btn('Create reward', () => act('reward-create', { title: title.value, cost: cost.value, action: what.value, scene: scene.value, seconds: secs.value }, 'Reward created').then((r) => r && reloadSoon()), 'main'));
@@ -173,7 +173,7 @@ function buildSetup() {
   const id = txt(S.config.twitch.clientId);
   const url = txt(S.config.obs.url); const pass = el('input', { type: 'password', autocomplete: 'off', placeholder: S.config.obs.hasPassword ? 'Saved. Type to replace it.' : '' });
   setup.node = el('div', { class: 'wide' },
-    panel('1. Twitch', el('p', {}, 'Create an app at ', el('a', { href: 'https://dev.twitch.tv/console/apps/create', target: '_blank', rel: 'noopener' }, 'dev.twitch.tv'), '. Any name works, use ', el('code', {}, 'http://localhost'), ' as the redirect URL, and set the client type to Public. Then paste its client ID here. You do not need a client secret.'),
+    panel('1. Twitch', el('p', {}, 'Create an app at ', el('a', { href: 'https://dev.twitch.tv/console/apps/create', target: '_blank', rel: 'noopener' }, 'dev.twitch.tv'), '. The name must be unique, for example marvin-yourchannel. Use ', el('code', {}, 'http://localhost'), ' as the redirect URL, and set the client type to Public. Then paste its client ID here. You do not need a client secret.'),
       field('Client ID', id), el('div', { class: 'btns' }, btn('Save and connect', async () => { if (await save('twitch', { clientId: id.value }, '')) { device = await act('login'); updateSetup(); } }, 'main')), setup.twitch),
     panel('2. OBS', el('p', {}, 'In OBS, open Tools, then WebSocket Server Settings. Tick Enable WebSocket server, then Show Connect Info to see the password.'),
       el('div', { class: 'grid' }, field('Address', url), field('Password', pass)), btn('Save and connect', () => save('obs', { url: url.value, password: pass.value, enabled: true }), 'main'), setup.obs));
@@ -201,7 +201,7 @@ function show(t) {
   update();
 }
 function update() {
-  $('who').textContent = S.twitch.user ?? 'Stream assistant';
+  $('who').textContent = S.twitch.user ?? '';
   const tw = S.twitch.status;
   $('status').replaceChildren(el('span', { class: `dot ${tw === 'connected' ? 'ok' : tw === 'offline' ? '' : 'wait'}` }, `Twitch ${tw === 'offline' ? 'not connected' : tw}`), el('span', { class: `dot ${S.obs.connected ? 'ok' : ''}` }, S.obs.connected ? 'OBS connected' : 'OBS not connected'), el('span', {}, S.startedAt ? `Live since ${time(S.startedAt)}` : 'Not live'));
   $('banner').hidden = !S.demo;
@@ -210,7 +210,7 @@ function update() {
   if (tab === 'Setup') updateSetup();
 }
 connect({
-  online(on) { if (!on && S) { $('banner').hidden = false; $('banner').textContent = 'Lost contact with the assistant. Is it still running?'; } },
+  online(on) { if (!on && S) { $('banner').hidden = false; $('banner').textContent = 'Lost contact with MARVIN. Is it still running?'; } },
   state(s) { const first = !S; S = s; if (first) { buildLive(); show(s.demo || s.twitch.user ? 'Live' : 'Setup'); } else update(); },
   history(list) { chat = list.slice(); live.feed?.replaceChildren(...chat.map(line)); if (live.feed) live.feed.scrollTop = live.feed.scrollHeight; },
   chat: addLine,
