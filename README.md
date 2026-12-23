@@ -79,4 +79,4 @@ It never bans by itself. You and your mods are exempt. Rules can't read context,
 
 See [requirements and features](docs/REQUIREMENTS.md) for the full version 1 scope.
 
-Run `npm test` after changing the code.
+Run `npm test` after changing the code. The browser tests are skipped unless Playwright is installed; `test/browser.test.js` says how.

@@ -76,3 +76,19 @@ test('worst-case input stays fast', () => {
     assert.ok(performance.now() - t < 50, `${s.slice(0, 12)} took ${performance.now() - t}ms`);
   }
 });
+test('mass tagging is deleted above the limit; email-like text and normal tags pass', () => {
+  assert.equal(act('@a1 @b2 @c3 @d4 @e5 @f6 look'), 'delete');
+  assert.equal(act('@a1 @b2 @c3 @d4 @e5 look'), 'allow');
+  assert.equal(act('@a1 @b2 @c3 look', { mentionLimit: 2 }), 'delete');
+  assert.equal(act('a@b a@b a@b a@b a@b a@b a@b'), 'allow');
+});
+test('layout-breaking text is deleted; accents and other scripts pass', () => {
+  assert.equal(act(`h${'\u0335\u0321\u0322\u0327\u0328'}i there`), 'delete');
+  for (const t of ['não é possível, coração', 'na\u0303o e\u0301', 'Tiếng Việt', 'สวัสดีครับ ที่นี่', 'नमस्ते दोस्तों', '👨‍👩‍👧‍👦 ❤️ 👍🏽']) assert.equal(act(t), 'allow', t);
+});
+test('capitals filter is off by default, and only catches long shouting when on', () => {
+  const shout = 'THIS IS THE GREATEST RUN';
+  assert.equal(act(shout), 'allow');
+  assert.equal(act(shout, { capsFilter: true }), 'delete');
+  for (const t of ['LETS GOOO', 'This Is Mostly Fine Text', '1234567890 1234567890', 'NÃO acredito que isto aconteceu']) assert.equal(act(t, { capsFilter: true }), 'allow', t);
+});

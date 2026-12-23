@@ -32,10 +32,9 @@ MARVIN (**M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**
 
 Everything in this section is in version 1. The **Checked** column says how each item was tested:
 
-- **Test**: automated test, with Twitch and, where needed, OBS simulated
+- **Test**: automated test, with Twitch and, where needed, OBS simulated. ALR-4 and NFR-5 run in a real browser
 - **OBS**: run against OBS Studio 30.0.2
 - **Demo**: exercised in a browser in demo mode
-- **No**: built, but not tested yet
 
 ### 4.1 Moderation
 
@@ -46,7 +45,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 | MOD-3 | Delete links to sites that are not on the allowed list. | Test |
 | MOD-4 | Delete messages containing words the streamer has blocked. | Test |
 | MOD-5 | Delete repeated messages and message floods. | Test |
-| MOD-6 | Delete messages that tag too many people or use layout-breaking text. Optionally, delete messages that are mostly capitals. | No |
+| MOD-6 | Delete messages that tag too many people or use layout-breaking text. Optionally, delete messages that are mostly capitals. | Test |
 | MOD-7 | Time out a viewer on the third deleted message within 10 minutes. The number is adjustable. | Test |
 | MOD-8 | Send watched words to review and keep the message off the stream overlay until approved. | Demo |
 | MOD-9 | Never ban without the streamer's decision. | Test |
@@ -68,10 +67,10 @@ Everything in this section is in version 1. The **Checked** column says how each
 
 | ID | Requirement | Checked |
 | --- | --- | --- |
-| ALR-1 | Alerts for follows, subs, resubs, gifted subs, bits, raids and channel point rewards. | Test, except new subs and bits |
+| ALR-1 | Alerts for follows, subs, resubs, gifted subs, bits, raids and channel point rewards. | Test |
 | ALR-2 | Each alert can be turned off, reworded and tested from the dashboard. Volume and duration are adjustable. | Demo (test button) |
-| ALR-3 | Minimum size for bits and raid alerts. | No |
-| ALR-4 | Show one alert at a time and queue the rest. | No |
+| ALR-3 | Minimum size for bits and raid alerts. | Test |
+| ALR-4 | Show one alert at a time and queue the rest. | Test |
 | ALR-5 | Leave a viewer's message out of an alert if it breaks the chat rules. | Test |
 | ALR-6 | Show one alert per gift, not one per recipient. | Test |
 
@@ -79,7 +78,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 
 | ID | Requirement | Checked |
 | --- | --- | --- |
-| OVR-1 | Chat box with Twitch emotes. Deleted messages are removed from it. | Demo, except emotes |
+| OVR-1 | Chat box with Twitch emotes. Deleted messages are removed from it. | Test and demo, except loading real emote images |
 | OVR-2 | Follower and sub goal bars that update live. | Demo |
 | OVR-3 | Poll and prediction results on screen. | Demo (polls) |
 | OVR-4 | Bar with the latest follow, sub, cheer and raid. | Demo |
@@ -115,7 +114,7 @@ These need a Twitch Affiliate or Partner channel.
 | NFR-2 | Show clearly when Twitch or OBS is not connected. | Demo |
 | NFR-3 | Accept connections only from the same PC, and refuse requests from other websites. | Test |
 | NFR-4 | Never show Twitch tokens or the OBS password in the dashboard. | Test |
-| NFR-5 | Never run viewer text as code on any page. | No |
+| NFR-5 | Never run viewer text as code on any page. | Test |
 | NFR-6 | Check a message against the rules in under 50 ms, even for hostile input. | Test |
 | NFR-7 | Keep settings when the program restarts. | Test |
 | NFR-8 | Offer a demo mode that never contacts Twitch. | Demo |

@@ -87,3 +87,16 @@ test('Shield Mode, undo, countdown, raid shoutout, saved settings', async (t) =>
   app.setConfig('theme', { accent: '#00ff00', name: 'Me' });
   assert.equal(new App({ dir }).config.data.theme.accent, '#00ff00');
 });
+test('bits and raid alerts respect their minimum size', async (t) => {
+  const { app, alerts, named } = make(t);
+  const a = app.config.data.alerts;
+  app.setConfig('alerts', { ...a, cheer: { ...a.cheer, minimum: 100 }, raid: { ...a.raid, minimum: 10 } });
+  const cheer = (bits) => app.handleEvent('channel.cheer', { user_name: 'Vi', bits, message: 'gg' });
+  const raid = (viewers) => app.handleEvent('channel.raid', { from_broadcaster_user_name: 'R', from_broadcaster_user_login: 'r', viewers });
+  await cheer(99); await raid(9);
+  assert.equal(alerts.length, 0);
+  assert.equal(named('say').length, 0, 'no shoutout for a raid below the minimum');
+  await cheer(100); await raid(10);
+  await app.handleEvent('channel.subscribe', { user_name: 'New', is_gift: false });
+  assert.deepEqual(alerts.map((x) => x.text), ['Vi cheered 100 bits!', 'R is raiding with 10 viewers!', 'New subscribed!']);
+});
