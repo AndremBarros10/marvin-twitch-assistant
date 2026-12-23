@@ -27,16 +27,31 @@ export const messageParts = (m) => (m.parts?.length ? m.parts : [{ text: m.text 
   ? el('img', { class: 'emote', alt: p.text, src: `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(p.emote)}/default/dark/2.0` })
   : p.text));
 
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const luminance = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+
 /** Black or white, whichever reads better on this colour. */
-export function inkOn(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#14110f' : '#ffffff';
-}
+export const inkOn = (hex) => (luminance(rgb(hex)) > 0.182 ? '#050505' : '#ffffff');
 
 /** Viewers pick their own name colour, and many are too dark for a dark background. Lighten those. */
-export function readable(hex) {
-  if (!hex) return 'var(--accent)';
-  let c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  while (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] < 130) c = c.map((v) => Math.min(255, v + (255 - v) * 0.12 + 1));
+export function readable(hex, light = 0.36) {
+  if (!hex) return 'var(--accent-lit)';
+  let c = rgb(hex);
+  while (luminance(c) < light) c = c.map((v) => Math.min(255, v + (255 - v) * 0.08 + 1));
   return `rgb(${c.map(Math.round).join(', ')})`;
+}
+
+/** Put the streamer's own colour on the page. */
+export function paint(accent, { style } = document.documentElement) {
+  style.setProperty('--accent', accent);
+  style.setProperty('--ink', inkOn(accent));
+  style.setProperty('--accent-lit', readable(accent, 0.3));
+}
+
+/** MARVIN posts from the streamer's account and signs his lines. Show those as his. */
+const SIGNED = '[MARVIN] ';
+export function author(m) {
+  if (!m.roles?.broadcaster || !m.text.startsWith(SIGNED)) return { marvin: false, name: m.name, parts: m.parts };
+  const [first, ...rest] = m.parts?.length ? m.parts : [{ text: m.text }];
+  return { marvin: true, name: 'MARVIN', parts: [{ ...first, text: first.text.slice(SIGNED.length) }, ...rest] };
 }

@@ -175,7 +175,11 @@ export class Obs extends EventEmitter {
     if (old) await this.client.call('SetSceneItemEnabled', { sceneName, sceneItemId: old.sceneItemId, sceneItemEnabled: Boolean(frame) });
     for (const [key, o] of Object.entries(spots)) {
       const item = find(`${P} ${key}`);
-      if (item) await this.client.call('SetSceneItemTransform', { sceneName, sceneItemId: item.sceneItemId, sceneItemTransform: spot(o, W, H) });
+      if (!item) continue;
+      await this.client.call('SetSceneItemTransform', { sceneName, sceneItemId: item.sceneItemId, sceneItemTransform: spot(o, W, H) });
+      // Overlays added by an earlier version can still have that version's size.
+      const { inputSettings: was } = await this.client.call('GetInputSettings', { inputName: item.sourceName });
+      if (was.width !== o.w || was.height !== o.h) await this.client.call('SetInputSettings', { inputName: item.sourceName, inputSettings: { width: o.w, height: o.h }, overlay: true });
     }
     if (cam) await this.client.call('SetSceneItemTransform', { sceneName, ...cam });
     if (frame) await this.client.call('SetSceneItemIndex', { sceneName, sceneItemId: old.sceneItemId, sceneItemIndex: items.length - 1 });

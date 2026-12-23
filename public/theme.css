@@ -1,0 +1,43 @@
+/* Shared by the dashboard and the overlays. Two materials: MARVIN's shell (the accent colour) and his screen (dark, where things are read).
+   OBS 28 to 30 draw these pages with Chromium 103, so nothing newer than that: no :has(), nesting, color-mix(), container queries,
+   or the separate scale/translate/rotate properties. test/pages.test.js checks. */
+:root {
+  --accent: #ff6a3d;      /* the shell. Replaced by the streamer's own colour */
+  --ink: #050505;         /* text on the shell */
+  --accent-lit: #ff8159;  /* the accent, lightened when needed so it reads on the screen */
+  --screen: 15, 21, 23;
+  --paper: #f3f4ee;
+  --soft: #b4c0c1;
+  --display: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+  --radius: 8px;
+  --quick: .16s;
+  --move: .38s;
+  --arrive: cubic-bezier(.2, .9, .3, 1);
+}
+
+/* MARVIN's face: public/face.js draws it, data-mood sets the expression. */
+.face { display: block; overflow: visible; }
+.face .shell { fill: var(--accent); }
+.face .shade { fill: #000; opacity: .3; }
+.face .glass, .face .lid, .face .blink, .face .cheek { fill: rgb(var(--screen)); }
+.face .ball, .face .mouth, .face .symbol { fill: var(--paper); }
+.face .lid, .face .blink, .face .cheek, .face .ball, .face .mouth, .face .symbol { transform-box: fill-box; }
+.face .lid, .face .blink { transform-origin: 50% 0; }
+.face .cheek, .face .ball, .face .mouth, .face .symbol { transform-origin: 50% 50%; }
+.face .lid, .face .cheek, .face .ball, .face .mouth, .face .eyes { transition: transform .22s ease-out; }
+.face .lid { transform: scaleY(.4); }
+.face .blink, .face .cheek { transform: scaleY(0); }
+.face .symbol { opacity: 0; }
+.face[data-mood=dry] .lid { transform: scaleY(.55); }
+.face[data-mood=awake] .lid, .face[data-mood=happy] .lid, .face[data-mood=wow] .lid { transform: scaleY(0); }
+.face[data-mood=happy] .cheek { transform: none; }
+.face[data-mood=happy] .mouth { transform: scaleX(1.5); }
+.face[data-mood=wow] .ball { transform: scale(1.2); }
+.face[data-mood=wow] .mouth { transform: scale(.9, 2.4); }
+.face[data-mood=sleepy] .lid { transform: scaleY(.72); }
+.face[data-mood=asleep] .lid { transform: scaleY(.86); }
+.face .blink { animation: blink 5.3s infinite; }
+.face .eyes { animation: glance 13s infinite; }
+.face[data-mood=asleep] .blink, .face[data-mood=asleep] .eyes, .still .face * { animation: none; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(0); } 97.5% { transform: scaleY(1); } }
+@keyframes glance { 0%, 60%, 80%, 100% { transform: none; } 63%, 77% { transform: translateX(6px); } }
