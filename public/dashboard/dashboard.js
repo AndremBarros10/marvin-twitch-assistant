@@ -102,7 +102,7 @@ function buildModeration() {
   const t = Object.fromEntries([['blockedTerms', 'Always delete these words, one per line'], ['watchTerms', 'Ask me about these words'], ['allowedDomains', 'Allowed sites']].map(([k, l]) => [k, { input: el('textarea', { value: m[k].join('\n') }), label: l }]));
   return el('div', { class: 'wide' }, panel('Chat moderation', c.enabled.node, c.exemptVips.node, el('p', { class: 'dim' }, 'You and your mods are never moderated. The assistant deletes and times out by itself, and leaves bans to you.'),
     el('h3', {}, 'What to catch'), ...['slurFilter', 'scamFilter', 'linkFilter', 'repeatFilter', 'floodFilter', 'capsFilter'].map((k) => c[k].node),
-    el('p', { class: 'dim' }, 'The built-in slur list is short and English only. Add words in your own language below, and keep Twitch AutoMod on as a second layer.'),
+    el('p', { class: 'dim' }, 'The built-in slur list is short and covers English and Portuguese. Add more words below, and keep Twitch AutoMod on as a second layer.'),
     el('h3', {}, 'Words and sites'), ...Object.values(t).map((x) => field(x.label, x.input)),
     el('h3', {}, 'Limits'), el('div', { class: 'grid' }, ...Object.values(n).map((x) => field(x.label, x.input))),
     btn('Save moderation', () => save('moderation', { ...Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.input.checked])), ...Object.fromEntries(Object.entries(n).map(([k, x]) => [k, x.input.value])), ...Object.fromEntries(Object.entries(t).map(([k, x]) => [k, x.input.value.split('\n')])) }), 'main')));

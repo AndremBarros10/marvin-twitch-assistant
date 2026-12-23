@@ -130,7 +130,7 @@ These need a Twitch Affiliate or Partner channel.
 
 - Moderation stops when the program or the PC is off.
 - Rules cannot understand context. Twitch AutoMod should stay on as a second layer.
-- The built-in slur list is short and in English only. Other languages must be added by hand.
+- The built-in slur list is short and covers English and Portuguese. Other languages must be added by hand.
 - A message sent to review stays visible in Twitch chat until the streamer decides.
 - The review queue and action log are cleared when the program restarts.
 - There is no separate bot account, no custom alert sounds or images, and no support for other streaming software.

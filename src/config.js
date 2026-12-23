@@ -9,7 +9,12 @@ export const DEFAULTS = {
     enabled: true,
     exemptVips: true,
     blockedTerms: [],
-    watchTerms: ['kys', 'kill yourself'],
+    watchTerms: [
+      'kys', 'kill yourself',
+      'mata-te', 'mata te', 'vai te matar', 'vai-te matar', 'vai se matar', 'se mata logo',
+      'seu macaco', 'sua macaca', 'volta para a tua terra', 'volta pra tua terra', 'volta pra sua terra',
+      'retardado', 'retardada', 'mongoloide', 'sapatão',
+    ],
     slurFilter: true,
     scamFilter: true,
     linkFilter: true,

@@ -21,6 +21,11 @@ test('slurs time out even when disguised, and suggest a ban', () => {
     assert.ok(r.suggestBan);
   }
 });
+test('Portuguese: slurs time out, unclear phrases go to review, everyday words pass', () => {
+  for (const t of ['seu viado', 'V1ADO', 'paneleiros', 'és um p.a.n.e.l.e.i.r.o', 'monhé', 'MONHE', 'preto de merda']) assert.equal(act(t), 'timeout', t);
+  for (const t of ['mata-te', 'vai se matar', 'seu macaco', 'volta pra tua terra', 'que retardado', 'sapatao']) assert.equal(act(t), 'review', t);
+  for (const t of ['o puto joga bem', 'a bicha do supermercado', 'vi um veado na estrada', 'falo crioulo', 'o macaco do Donkey Kong', 'camisola preta', 'ele se mata de rir', 'mata esse boss', 'que jogada do caralho', 'desviado', 'viaduto', 'atraso de meia hora', 'uma panela nova', 'minha terra é linda', 'sapato novo']) assert.equal(act(t), 'allow', t);
+});
 test('scams with a link time out; without one they go to review', () => {
   for (const t of ['Best viewers and followers on streamgrow dot com', 'Cheap viewers on streamboo.com', 'buy followers bigfollows . com']) assert.equal(act(t), 'timeout', t);
   assert.equal(act('wanna buy followers lol'), 'review');

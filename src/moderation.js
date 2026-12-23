@@ -23,9 +23,13 @@ export function termRegex(term) {
   return new RegExp(`(?<![\\p{L}\\p{N}])${body}s?(?![\\p{L}\\p{N}])`, 'u');
 }
 
-// Small English starter list of unambiguous slurs. Add your own in the dashboard.
+// Small starter list of unambiguous slurs in English and Portuguese (Portugal and Brazil). Add your own in the dashboard.
 // Words that are also names or have innocent meanings are left out on purpose.
-const SLURS = ['nigger', 'nigga', 'faggot'].map(termRegex);
+// For example "bicha", "puto", "veado", "crioulo" and "macaco" are everyday words in some places.
+const SLURS = [
+  'nigger', 'nigga', 'faggot',
+  'paneleiro', 'panasca', 'viado', 'boiola', 'baitola', 'bichona', 'traveco', 'monhé', 'preto de merda', 'preta de merda',
+].map(termRegex);
 
 // Endings that are also common words ("lol.me") only count as a link when a path follows.
 const TLDS = 'com|net|org|gg|tv|io|ru|xyz|shop|site|store|online|info|biz|cc|ly|club|click|website|vip';
