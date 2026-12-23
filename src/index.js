@@ -66,7 +66,7 @@ async function startLive() {
   };
   await connect();
 
-  setInterval(() => app.bot.tick(), 5000);
+  setInterval(() => { app.bot.tick(); app.persona.tick(); }, 5000);
   setInterval(() => { if (app.twitch.status === 'connected') app.refreshTotals(); }, 120_000);
   // Twitch asks apps to re-check the login every hour.
   setInterval(() => { if (auth.tokens) auth.resume().catch(() => {}); }, 3_600_000);

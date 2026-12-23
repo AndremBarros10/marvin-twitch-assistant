@@ -9,6 +9,7 @@ const PAGES = {
   Goals: { page: 'goals', w: 440, h: 200 },
   Poll: { page: 'poll', w: 440, h: 380 },
   'Latest events': { page: 'events', w: 900, h: 60 },
+  Character: { page: 'marvin', w: 480, h: 150 },
   'Camera frame': { page: 'camera', w: FRAME.w, h: FRAME.h },
 };
 
@@ -22,6 +23,7 @@ export function layout({ position = 'none', size = 'medium' } = {}) {
     Goals: { x: 30, y: 30 },
     Poll: { x: 30, y: 240 },
     'Latest events': { x: 30, y: 990 },
+    Character: { x: 690, y: 820 },
   };
   const cam = {
     'top-left': { x: 30, y: 30 },
@@ -45,7 +47,10 @@ export function layout({ position = 'none', size = 'medium' } = {}) {
   }
   if (position === 'bottom-left') at['Latest events'].x = 50 + cw;
   if (position === 'bottom-right') at.Chat.y = 20;
-  if (position === 'bottom-center') at['Latest events'].scale = 0.65;
+  if (position === 'bottom-center') {
+    at['Latest events'].scale = 0.65;
+    at.Character.x = 140;
+  }
   if (cam) at['Camera frame'] = { ...cam, scale: s };
   return Object.fromEntries(Object.entries(at).map(([k, v]) => [k, { scale: 1, ...PAGES[k], ...v }]));
 }

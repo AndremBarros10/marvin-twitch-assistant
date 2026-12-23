@@ -5,7 +5,7 @@ import { layout, cameraTransform, POSITIONS, SIZES, FRAME } from '../src/layout.
 test('no camera spot or size makes overlays overlap or leave the screen', () => {
   for (const position of POSITIONS) for (const size of Object.keys(SIZES)) {
     const boxes = Object.entries(layout({ position, size })).map(([name, o]) => ({ name, l: o.x, t: o.y, r: o.x + o.w * o.scale, b: o.y + o.h * o.scale }));
-    assert.equal(boxes.length, position === 'none' ? 5 : 6);
+    assert.equal(boxes.length, position === 'none' ? 6 : 7);
     for (const [i, a] of boxes.entries()) {
       assert.ok(a.l >= 0 && a.t >= 0 && a.r <= 1920 && a.b <= 1080, `${position} ${size}: ${a.name} leaves the screen ${JSON.stringify(a)}`);
       for (const b of boxes.slice(i + 1)) assert.ok(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t, `${position} ${size}: ${a.name} overlaps ${b.name}`);

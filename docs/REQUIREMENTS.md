@@ -2,9 +2,9 @@
 
 | | |
 | --- | --- |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Date | 2026-12-23 |
-| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 changes are tested automatically and in OBS, but not yet on a real channel. Not yet used for a full live stream. |
+| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 and 1.2 changes are tested automatically and in OBS, but not yet on a real channel. Not yet used for a full live stream. |
 
 ## 1. Purpose
 
@@ -30,7 +30,7 @@ MARVIN (**M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**
 
 ## 4. Functional requirements
 
-Everything in this section is in version 1.1. The **Checked** column says how each item was tested:
+Everything in this section is in version 1.2. The **Checked** column says how each item was tested:
 
 - **Test**: automated test, with Twitch and, where needed, OBS simulated. ALR-4 and NFR-5 run in a real browser
 - **OBS**: run against OBS Studio 30.0.2
@@ -111,6 +111,17 @@ These need a Twitch Affiliate or Partner channel.
 | ENG-3 | Create channel point rewards that show an alert or switch to an OBS scene for a set time. | Test |
 | ENG-4 | Refund the viewer when a reward cannot run. | Test |
 | ENG-5 | Shout out raiders automatically. This can be turned off. | Test |
+
+### 4.7 Personality
+
+| ID | Requirement | Checked |
+| --- | --- | --- |
+| PER-1 | Reply in character when a viewer types `!marvin` or starts a message with "Marvin", at most once every 10 seconds. | Test |
+| PER-2 | React in chat to subs, resubs, gifts, bits and raids, once per burst. Test alerts never post in chat. | Test |
+| PER-3 | Optionally greet viewers and fill long silences while live, using the streamer's own lines too. | Test |
+| PER-4 | Never comment on a message that was deleted, timed out or sent to review. | Test |
+| PER-5 | Work in English and Portuguese, with adjustable talkativeness and an off switch. | Test |
+| PER-6 | Show an on-screen character that blinks, changes expression and shows his lines. | Demo |
 
 ## 5. Non-functional requirements
 

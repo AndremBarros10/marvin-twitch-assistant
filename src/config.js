@@ -6,6 +6,7 @@ export const DEFAULTS = {
   twitch: { clientId: '' },
   obs: { url: 'ws://127.0.0.1:4455', password: '', enabled: true },
   theme: { accent: '#ff6a3d', name: '', opacity: 0.85, chatFade: 60 },
+  persona: { enabled: true, chattiness: 'normal', language: 'en', idle: true, lines: [] },
   camera: { position: 'none', size: 'medium', source: '' },
   moderation: {
     enabled: true,
@@ -77,6 +78,8 @@ const ENUMS = {
   level: ['everyone', 'sub', 'vip', 'mod', 'broadcaster'],
   metric: ['followers', 'subs'],
   action: ['alert', 'scene'],
+  chattiness: ['quiet', 'normal', 'chatty'],
+  language: ['en', 'pt'],
   position: POSITIONS,
   size: Object.keys(SIZES),
 };

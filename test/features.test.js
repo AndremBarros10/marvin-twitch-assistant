@@ -20,6 +20,7 @@ function make(t) {
   } });
   const obs = Object.assign(new EventEmitter(), { state: { connected: true, scene: 'Game', scenes: ['Game', 'Cam'] }, async switchTo(s) { calls.push(['switchTo', s]); this.state.scene = s; } });
   const app = new App({ dir });
+  app.setConfig('persona', { enabled: false }); // persona.test.js covers it
   app.attach({ helix, obs });
   const alerts = [];
   app.on('broadcast', (m) => m.type === 'alert' && alerts.push(m.data));

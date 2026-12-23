@@ -29,7 +29,7 @@ It uses fixed rules rather than AI, so there are no usage costs. Your Twitch log
 
 MARVIN listens to your channel through Twitch's official API. It checks each message, acts on it, and sends alerts and chat to the overlay pages that OBS shows on stream.
 
-> **Status: version 1.1.0.** Version 1.0 worked on a real Twitch channel with OBS: login, commands, link removal, overlays, alerts with sound, and reconnecting to OBS were all checked by hand while offline. The new automatic scene switching and camera layout still need that check. MARVIN hasn't been through a full live stream yet, and polls, predictions and channel points have only been tested against a simulated Twitch. Before your own first stream, go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream).
+> **Status: version 1.2.0.** Version 1.0 worked on a real Twitch channel with OBS: login, commands, link removal, overlays, alerts with sound, and reconnecting to OBS were all checked by hand while offline. The new automatic scene switching, camera layout and personality still need that check. MARVIN hasn't been through a full live stream yet, and polls, predictions and channel points have only been tested against a simulated Twitch. Before your own first stream, go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream).
 
 ## What you need
 
@@ -59,6 +59,12 @@ Open http://localhost:4747. Demo mode uses made-up chat and never contacts Twitc
 - **Automatic switching:** pressing Start Streaming in OBS opens on Starting Soon. When the countdown ends, MARVIN switches to your live scene, so **your camera goes on air by itself**. In the Live tab you can add 2 minutes or stay where you are. Both switches can be turned off under Overlays > Scenes.
 - **Camera:** in Overlays > Camera, choose a position, a size and your camera. The other overlays move out of the way.
 
+## Personality
+
+MARVIN is dry, a little tired, and on your side. He reacts to subs, gifts, bits and raids, answers viewers who type `!marvin` or start a message with "Marvin", and can appear on stream as a small character. The lines are written in advance in English and Portuguese, not made by AI. His own remarks are signed `[MARVIN]`, because they're posted from your account, and he never comments on moderated messages.
+
+Choose how talkative he is, his language, or turn him off under **Commands > Personality**.
+
 ## What moderation does
 
 | Message | What happens |
@@ -71,7 +77,7 @@ It never bans by itself. You and your mods are exempt. Rules can't read context,
 
 ## Chat commands
 
-- Everyone: `!commands`, `!uptime`, and your own
+- Everyone: `!commands`, `!uptime`, `!marvin`, and your own
 - Mods: `!so name`, `!permit name`, `!cmd set name reply`, `!cmd del name`
 
 ## Good to know

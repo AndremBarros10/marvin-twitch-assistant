@@ -106,6 +106,25 @@ const pages = {
     } };
   },
 
+  marvin() {
+    root.className = 'marvin';
+    const text = el('span');
+    const bubble = el('div', { class: 'bubble' }, text);
+    const head = el('div', { class: 'head' }, el('div', { class: 'face' }, el('i'), el('i'), el('u')));
+    root.replaceChildren(head, bubble);
+    let timer;
+    return {
+      state(s) { root.classList.toggle('hidden', !s.config.persona.enabled); root.classList.toggle('peek', !s.config.persona.idle); },
+      marvin(m) {
+        clearTimeout(timer);
+        text.textContent = m.text;
+        head.dataset.mood = m.mood;
+        root.classList.add('talking');
+        timer = setTimeout(() => { root.classList.remove('talking'); head.dataset.mood = ''; }, 4000 + Math.min(5000, m.text.length * 45));
+      },
+    };
+  },
+
   camera() {
     root.className = 'camera';
     const name = el('span');

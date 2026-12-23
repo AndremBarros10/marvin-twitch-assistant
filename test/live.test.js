@@ -57,6 +57,7 @@ test('live run', async (t) => {
 
   await t.test('device login connects and subscribes', async () => {
     assert.equal((await post('action/login', {})).status, 400);
+    await post('config/persona', { enabled: false });
     await post('config/twitch', { clientId: 'cid' });
     assert.equal((await post('action/login', {})).body.code, 'ABCD');
     await wait(() => state.twitch.status === 'connected', 'connected');

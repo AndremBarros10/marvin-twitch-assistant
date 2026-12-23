@@ -49,7 +49,10 @@ export class ChatBot {
         await app.say(`Commands: ${['!uptime', ...list].join(' ')}`);
       }
     } else if (name === 'uptime') {
-      if (this.ready(name, 15, rank, now)) await app.say(app.startedAt ? `Live for ${formatUptime(app.startedAt, now)}` : 'The stream is offline');
+      if (this.ready(name, 15, rank, now)) {
+        const uptime = formatUptime(app.startedAt, now);
+        await (app.startedAt ? app.persona.speak('uptime', { uptime }, `Live for ${uptime}`) : app.persona.speak('offline', {}, 'The stream is offline'));
+      }
     } else if (rank >= RANK.mod && name === 'permit' && target) {
       app.moderator.permit(target, now);
       await app.say(`@${target} can post one link in the next ${app.config.data.moderation.permitSeconds} seconds`);
@@ -72,7 +75,7 @@ export class ChatBot {
         ? list.map((c) => (c === existing ? { ...c, reply, enabled: true } : c))
         : [...list, { name, reply, level: 'everyone', cooldown: 10, enabled: true }];
       app.setConfig('commands', next);
-      await app.say(`Saved !${name}`);
+      await app.persona.speak('saved', { name }, `Saved !${name}`);
     } else if (op === 'del' && existing) {
       app.setConfig('commands', list.filter((c) => c !== existing));
       await app.say(`Removed !${name}`);

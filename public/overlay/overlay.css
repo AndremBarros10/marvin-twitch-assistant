@@ -48,6 +48,26 @@ body { overflow: hidden; background: transparent; color: var(--paper); font: 600
 .events span { display: flex; align-items: center; gap: 10px; padding: 0 20px; } .events span + span { box-shadow: -1px 0 var(--edge); }
 .events svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
 
+/* MARVIN himself */
+.marvin { display: flex; align-items: flex-end; gap: 16px; padding: 10px; transition: transform .5s cubic-bezier(.2, 1.3, .4, 1); }
+.marvin.hidden { display: none; } .marvin.peek:not(.talking) { transform: translateY(160px); }
+.head { flex: none; width: 104px; height: 88px; border-radius: 24px 24px 18px 18px; background: var(--accent); padding: 11px; animation: breathe 4s ease-in-out infinite; }
+.face { position: relative; height: 100%; border-radius: 15px; background: #14110f; }
+.face i { position: absolute; top: 20px; width: 15px; height: 20px; border-radius: 8px; background: var(--paper); transition: all .2s; animation: blink 5.3s infinite, glance 11s infinite; }
+.face i:nth-child(1) { left: 19px; } .face i:nth-child(2) { right: 19px; }
+.face u { position: absolute; left: 50%; bottom: 10px; width: 16px; height: 4px; margin-left: -8px; border-radius: 4px; background: var(--paper); transition: all .2s; }
+.talking .face u { animation: talk .28s ease-in-out 9 alternate; }
+[data-mood=happy] .face i { height: 11px; border-radius: 11px 11px 0 0; } [data-mood=wow] .face i { height: 25px; width: 19px; top: 14px; }
+[data-mood=sleepy] .face i { height: 5px; top: 30px; } [data-mood=dry] .face i { height: 11px; top: 26px; border-radius: 0 0 9px 9px; }
+[data-mood=happy], [data-mood=wow] { animation: hop .4s 3 alternate ease-out; }
+.bubble { max-width: 335px; max-height: 128px; overflow: hidden; background: rgba(20, 17, 15, .95); border-radius: 16px 16px 16px 4px; padding: 11px 16px; font-size: 20px; line-height: 1.25; font-weight: 500; overflow-wrap: anywhere; transform-origin: 0 100%; transform: scale(0); opacity: 0; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), opacity .2s; }
+.talking .bubble { transform: none; opacity: 1; }
+@keyframes breathe { 50% { transform: translateY(-4px); } }
+@keyframes hop { to { transform: translateY(-14px) rotate(-4deg); } }
+@keyframes blink { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1 .1; } }
+@keyframes glance { 0%, 60%, 80%, 100% { translate: 0; } 64%, 76% { translate: 7px 0; } }
+@keyframes talk { to { height: 11px; } }
+
 /* camera frame: square corners, so the picture behind never pokes out */
 .camera { display: flex; flex-direction: column; }
 .camera .hole { height: 360px; border: 6px solid var(--accent); border-bottom: 0; }

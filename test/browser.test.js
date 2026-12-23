@@ -52,12 +52,14 @@ test('pages in a real browser', { skip: !chromium && 'Playwright is not installe
     app.setConfig('alerts', { ...app.config.data.alerts, seconds: 30 });
     app.setConfig('goals', [{ metric: 'followers', label: bad, target: 10, enabled: true }]);
     app.totals.followers = 5;
-    const pages = Object.fromEntries(await Promise.all(['/', '/overlay/chat', '/overlay/alerts', '/overlay/goals', '/overlay/poll', '/overlay/events', '/overlay/scene?type=brb'].map(async (p) => [p, await open(p)])));
+    const pages = Object.fromEntries(await Promise.all(['/', '/overlay/chat', '/overlay/alerts', '/overlay/goals', '/overlay/poll', '/overlay/events', '/overlay/marvin', '/overlay/scene?type=brb'].map(async (p) => [p, await open(p)])));
     const chat = (text, id, fragments) => app.handleEvent('channel.chat.message', { message_id: id, chatter_user_id: id, chatter_user_login: 'x', chatter_user_name: bad, color: 'red;background:url(x)', badges: [], message: { text, fragments } });
     await chat(bad, 'm1', [{ type: 'text', text: bad }]);
     await chat('Kappa', 'm2', [{ type: 'emote', text: bad, emote: { id: '25" onerror="window.hacked=1' } }]);
     await chat(`kys ${bad}`, 'm3', [{ type: 'text', text: `kys ${bad}` }]); // goes to the review list
     app.alert('cheer', { user: bad, amount: 5, message: bad });
+    await new Promise((r) => setTimeout(r, 400));
+    app.persona.show('sub', bad);
     app.latest.follow = bad;
     app.setConfig('scenes', { ...app.config.data.scenes, brb: { title: bad, subtitle: bad } });
     app.setPoll({ id: 'p', title: bad, endsAt: Date.now() + 60_000, done: false, choices: [{ id: 'c', title: bad, votes: 1 }] });

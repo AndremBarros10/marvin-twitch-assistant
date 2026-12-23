@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Config, JsonFile } from './config.js';
 import { Moderator } from './moderation.js';
 import { ChatBot } from './chatbot.js';
+import { Persona } from './persona.js';
 import { SCENES } from './obs.js';
 
 const text = (v, what, max = 100) => {
@@ -23,6 +24,7 @@ export class App extends EventEmitter {
     this.counts = this.countStore.read({});
     this.moderator = new Moderator(() => this.config.data.moderation);
     this.bot = new ChatBot(this);
+    this.persona = new Persona(this);
     this.startedAt = null;
     this.twitch = { status: 'offline', detail: '', user: null };
     this.totals = { followers: null, subs: null };
@@ -183,7 +185,11 @@ export class App extends EventEmitter {
       case 'channel.chat.message_delete': return this.removeChat((m) => m.id === e.message_id);
       case 'channel.chat.clear_user_messages': return this.removeChat((m) => m.userId === e.target_user_id);
       case 'channel.chat.clear': return this.removeChat(() => true);
-      case 'stream.online': this.startedAt = Date.parse(e.started_at); return this.changed();
+      case 'stream.online':
+        this.startedAt = Date.parse(e.started_at);
+        this.persona.startStream(Date.now());
+        this.changed();
+        return this.config.data.persona.chattiness === 'quiet' ? undefined : this.persona.speak('live');
       case 'stream.offline': this.startedAt = null; return this.changed();
       case 'channel.follow':
         if (this.totals.followers !== null) this.totals.followers++;
@@ -247,7 +253,10 @@ export class App extends EventEmitter {
     if (this.chat.length > 150) this.chat.shift();
     this.broadcast('chat', msg);
 
-    if (verdict.action === 'allow') return own ? undefined : this.bot.onMessage(msg);
+    if (verdict.action === 'allow') {
+      if (own || (await this.persona.onMessage(msg))) return undefined;
+      return this.bot.onMessage(msg);
+    }
     return this.enforce(msg, verdict);
   }
 
@@ -274,7 +283,7 @@ export class App extends EventEmitter {
   }
 
   // ---------- alerts ----------
-  alert(kind, { user = '', amount = 0, message = '', reward = '' }) {
+  alert(kind, { user = '', amount = 0, message = '', reward = '' }, test = false) {
     this.changed();
     const a = this.config.data.alerts[kind];
     if (!a.enabled || (a.minimum && amount < a.minimum)) return;
@@ -283,6 +292,7 @@ export class App extends EventEmitter {
     // Viewer-written text goes on screen, so it has to pass the same rules as chat.
     const safe = message && this.moderator.isClean(message) ? message.slice(0, 200) : '';
     this.broadcast('alert', { id: randomUUID(), kind, text: line, user, message: safe, at: Date.now() });
+    this.persona.event(kind, { user, amount: vars.amount }, test).catch(() => {});
   }
 
   async onRedemption(e) {
@@ -350,7 +360,7 @@ const ACTIONS = {
   'test-alert': (app, a) => {
     if (!Object.hasOwn(SAMPLE, a.kind)) throw new Error('Unknown alert');
     if (!app.config.data.alerts[a.kind].enabled) throw new Error('That alert is turned off');
-    app.alert(a.kind, SAMPLE[a.kind]);
+    app.alert(a.kind, SAMPLE[a.kind], true);
   },
   countdown: (app, a) => app.startCountdown(Math.min(180, Math.max(1, Number(a.minutes) || app.config.data.scenes.starting.minutes))),
   'countdown-add': (app) => app.setCountdown(Math.max(Date.now(), app.countdownEndsAt ?? 0) + 120_000),

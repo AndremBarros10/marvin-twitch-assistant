@@ -128,8 +128,19 @@ function rows(section, cols, blank, items = S.config[section]) {
 }
 const txt = (value) => el('input', { value, maxLength: 450 });
 
+function buildPersona() {
+  const p = S.config.persona;
+  const on = check('Give MARVIN a personality', p.enabled); const idle = check('Keep the character on screen between lines', p.idle);
+  const much = select([['quiet', 'Quiet: only answers when spoken to'], ['normal', 'Normal: also reacts to subs, gifts, bits and raids'], ['chatty', 'Chatty: also greets viewers and fills silences']], p.chattiness);
+  const lang = select([['en', 'English'], ['pt', 'Português']], p.language);
+  const lines = el('textarea', { value: p.lines.join('\n') });
+  return panel('Personality', el('p', { class: 'dim' }, 'Viewers can type !marvin, or start a message with "Marvin". His lines appear in chat signed [MARVIN], since they are posted from your account.'),
+    on.node, idle.node, el('div', { class: 'grid' }, field('How talkative', much), field('Language', lang)), field('Your own lines for quiet moments, one per line (Chatty only)', lines),
+    btn('Save personality', () => save('persona', { enabled: on.input.checked, idle: idle.input.checked, chattiness: much.value, language: lang.value, lines: lines.value.split('\n') }), 'main'));
+}
+
 function buildCommands() {
-  return el('div', { class: 'wide' },
+  return el('div', { class: 'wide' }, buildPersona(),
     panel('Commands', el('p', { class: 'dim' }, 'Replies can use {user}, {args}, {uptime} and {count}. Always on: !commands, !uptime, and for mods !so, !permit and !cmd set/del.'),
       rows('commands', [['name', 'Name', txt], ['reply', 'Reply', txt], ['level', 'Who can use it', (v) => select(['everyone', ['sub', 'subs'], ['vip', 'VIPs'], ['mod', 'mods'], ['broadcaster', 'only me']], v)], ['cooldown', 'Wait (s)', (v) => num(v)]], { name: '', reply: '', level: 'everyone', cooldown: 10, enabled: true })),
     panel('Timed messages', el('p', { class: 'dim' }, 'Posted only while you are live, and only after enough new chat lines.'),
@@ -160,7 +171,7 @@ function buildOverlays() {
   const s = [['starting', 'Starting soon'], ['brb', 'Break'], ['ending', 'Ending']].map(([k, l]) => ({ k, l, title: txt(scenes[k].title), subtitle: txt(scenes[k].subtitle) }));
   const minutes = num(scenes.starting.minutes, 1); const so = check('Shout out raiders automatically', scenes.autoShoutoutRaids);
   const first = check('When I press Start Streaming, open on Starting Soon', scenes.autoStarting); const go = check('When the countdown ends, switch to my live scene', scenes.autoLive);
-  const urls = [['Alerts', 'alerts', '900 x 320'], ['Chat', 'chat', '440 x 620'], ['Goals', 'goals', '440 x 200'], ['Poll and prediction', 'poll', '440 x 380'], ['Latest events', 'events', '900 x 60'], ['Camera frame', 'camera', '640 x 404'], ['Starting soon', 'scene?type=starting', '1920 x 1080'], ['Break', 'scene?type=brb', '1920 x 1080'], ['Ending', 'scene?type=ending', '1920 x 1080']];
+  const urls = [['Alerts', 'alerts', '900 x 320'], ['Chat', 'chat', '440 x 620'], ['Goals', 'goals', '440 x 200'], ['Poll and prediction', 'poll', '440 x 380'], ['Latest events', 'events', '900 x 60'], ['Camera frame', 'camera', '640 x 404'], ['MARVIN character', 'marvin', '480 x 150'], ['Starting soon', 'scene?type=starting', '1920 x 1080'], ['Break', 'scene?type=brb', '1920 x 1080'], ['Ending', 'scene?type=ending', '1920 x 1080']];
   return el('div', { class: 'wide' },
     panel('Look', el('div', { class: 'grid' }, field('Accent colour', accent), field('Name on the scenes and camera (blank uses your channel name)', name), field('How solid the boxes are', opacity), field('Fade chat after (seconds, 0 keeps it)', fade)), btn('Save look', () => save('theme', { accent: accent.value, name: name.value, opacity: opacity.value, chatFade: fade.value }), 'main')),
     buildCamera(),
