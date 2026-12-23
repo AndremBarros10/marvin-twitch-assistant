@@ -57,9 +57,9 @@ Everything in this section is in version 1. The **Checked** column says how each
 
 | ID | Requirement | Checked |
 | --- | --- | --- |
-| CMD-1 | Custom commands with a permission level, a cooldown and the placeholders `{user}`, `{args}`, `{uptime}` and `{count}`. | Test, except cooldown and `{count}` |
+| CMD-1 | Custom commands with a permission level, a cooldown and the placeholders `{user}`, `{args}`, `{uptime}` and `{count}`. | Test |
 | CMD-2 | Built-in `!commands` and `!uptime` for everyone. | Test (`!uptime`) |
-| CMD-3 | Built-in `!permit`, `!so` and `!cmd` for moderators. | Test (`!cmd`) |
+| CMD-3 | Built-in `!permit`, `!so` and `!cmd` for moderators. | Test (`!so` and `!cmd`) |
 | CMD-4 | Timed messages, posted only while live and only after enough new chat lines. | Test |
 | CMD-5 | Never react to the bot's own messages. | Test |
 

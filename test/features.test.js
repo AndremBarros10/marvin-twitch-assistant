@@ -100,3 +100,64 @@ test('bits and raid alerts respect their minimum size', async (t) => {
   await app.handleEvent('channel.subscribe', { user_name: 'New', is_gift: false });
   assert.deepEqual(alerts.map((x) => x.text), ['Vi cheered 100 bits!', 'R is raiding with 10 viewers!', 'New subscribed!']);
 });
+const from = (text, role) => ({ text, name: 'V', roles: role ? { [role]: true } : {} });
+function withChannels(app, channels, overrides = {}) {
+  const log = [];
+  app.helix = {
+    findUser: async (login) => { log.push(['find', login]); return channels[login]; },
+    channelOf: async (id) => ({ game_name: Object.values(channels).find((c) => c.id === id)?.game ?? '' }),
+    say: async (m) => { log.push(['say', m]); },
+    shoutout: async (id) => { log.push(['card', id]); },
+    ...overrides,
+  };
+  return { log, said: () => log.filter((l) => l[0] === 'say').map((l) => l[1]) };
+}
+
+test('!so: only mods and the streamer, with or without @, any capitals', async (t) => {
+  const { app } = make(t);
+  const { log, said } = withChannels(app, { ana: { id: '7', login: 'ana', display_name: 'Ana', game: 'Celeste' } });
+  for (const role of [undefined, 'sub', 'vip']) await app.bot.onMessage(from('!so ana', role));
+  await app.bot.onMessage(from('!so', 'mod'));
+  assert.equal(log.length, 0, 'viewers, subs, VIPs and an empty name do nothing');
+  await app.bot.onMessage(from('!so @Ana', 'mod'));
+  await app.bot.onMessage(from('!SO ana', 'broadcaster'));
+  const line = 'Go check out Ana, last seen playing Celeste: https://twitch.tv/ana';
+  assert.deepEqual(log, [['find', 'ana'], ['say', line], ['card', '7'], ['find', 'ana'], ['say', line], ['card', '7']]);
+  assert.equal(said().length, 2);
+});
+test('!so: unknown channel, no game, and Twitch refusing', async (t) => {
+  const { app } = make(t);
+  const channels = { new1: { id: '8', login: 'new1', display_name: 'New1' } };
+  const a = withChannels(app, channels, { shoutout: async () => { throw new Error('not live'); } });
+  await app.bot.onMessage(from('!so nobody', 'mod'));
+  await app.bot.onMessage(from('!so new1', 'mod'));
+  assert.deepEqual(a.said(), ["Can't find a channel called nobody", 'Go check out New1: https://twitch.tv/new1']);
+  assert.equal(app.log.length, 0, 'a refused shoutout card is not reported as a problem');
+  withChannels(app, channels, { findUser: async () => { throw new Error('Twitch is down'); } });
+  await app.bot.onMessage(from('!so new1', 'mod'));
+  assert.deepEqual([app.log[0].kind, app.log[0].reason], ['error', 'Twitch is down']);
+});
+test('command cooldowns: shared by viewers, separate per command, skipped for mods', async (t) => {
+  const { app } = make(t);
+  const { said } = withChannels(app, {});
+  const cmd = (name, over) => ({ name, reply: name, level: 'everyone', cooldown: 10, enabled: true, ...over });
+  app.setConfig('commands', [cmd('one'), cmd('two'), cmd('free', { cooldown: 0 }), cmd('subs', { level: 'sub' }), cmd('n', { reply: 'n{count}' })]);
+  const run = async (text, sec, role) => { const before = said().length; await app.bot.onMessage(from(text, role), sec * 1000); return said().slice(before)[0]; };
+  assert.equal(await run('!one', 0), 'one', 'first use, even at time zero');
+  assert.equal(await run('!one', 9.9), undefined);
+  assert.equal(await run('!two', 9.9), 'two', 'other commands are unaffected');
+  assert.equal(await run('!one', 10), 'one', 'an ignored attempt does not extend the wait');
+  assert.equal(await run('!one', 12, 'vip'), undefined, 'VIPs wait too');
+  assert.equal(await run('!one', 12, 'mod'), 'one');
+  assert.equal(await run('!one', 13, 'broadcaster'), 'one');
+  assert.equal(await run('!one', 22), undefined, 'a mod using it restarts the wait for viewers');
+  assert.equal(await run('!one', 23), 'one');
+  assert.deepEqual([await run('!free', 30), await run('!free', 30)], ['free', 'free']);
+  assert.equal(await run('!subs', 40), undefined);
+  assert.equal(await run('!subs', 41, 'sub'), 'subs', 'a refused viewer does not use up the cooldown');
+  assert.deepEqual([await run('!n', 50), await run('!n', 51), await run('!n', 60)], ['n1', undefined, 'n2'], 'ignored attempts are not counted');
+  app.startedAt = 0;
+  assert.ok(await run('!uptime', 100));
+  assert.equal(await run('!uptime', 114), undefined, 'built-in commands wait 15 seconds');
+  assert.ok(await run('!uptime', 115));
+});
