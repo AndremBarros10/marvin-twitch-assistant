@@ -41,6 +41,27 @@ export class App extends EventEmitter {
     Object.assign(this, { helix, auth, eventsub, obs });
     obs?.on('state', () => this.changed());
     obs?.on('scene', (name) => { if (name === SCENES.starting) this.startCountdown(); });
+    obs?.on('stream-start', () => this.onStreamStart());
+    obs?.on('stream-stop', () => { this.stoppedAt = Date.now(); });
+  }
+
+  get liveScene() { return this.config.data.scenes.liveScene || SCENES.live; }
+
+  /** You pressed Start Streaming: open on Starting Soon, with the full countdown. */
+  async onStreamStart(now = Date.now()) {
+    const { scene, scenes } = this.obs.state;
+    if (scene === SCENES.starting) return this.startCountdown();
+    // A restart soon after stopping is most likely a dropped stream, so stay where you were.
+    const dropped = this.stoppedAt && now - this.stoppedAt < 600_000;
+    if (!this.config.data.scenes.autoStarting || dropped || !scenes.includes(SCENES.starting)) return undefined;
+    return this.autoSwitch(SCENES.starting, 'The stream started');
+  }
+
+  async autoSwitch(scene, why) {
+    try {
+      await this.obs.switchTo(scene);
+      this.addLog({ kind: 'scene', text: `Switched to ${scene}`, reason: why });
+    } catch (e) { this.addLog({ kind: 'error', text: `Could not switch to ${scene}`, reason: e.message }); }
   }
 
   // ---------- state ----------
@@ -70,6 +91,8 @@ export class App extends EventEmitter {
       prediction: this.prediction,
       shield: this.shield,
       countdownEndsAt: this.countdownEndsAt,
+      goLiveAfter: Boolean(this.goLiveAfter),
+      liveScene: this.liveScene,
     };
   }
 
@@ -101,8 +124,22 @@ export class App extends EventEmitter {
   }
 
   startCountdown(minutes = this.config.data.scenes.starting.minutes) {
-    this.countdownEndsAt = Date.now() + minutes * 60_000;
+    this.goLiveAfter = true;
+    this.setCountdown(Date.now() + minutes * 60_000);
+  }
+
+  setCountdown(endsAt) {
+    this.countdownEndsAt = endsAt;
+    clearTimeout(this.countdownTimer);
+    this.countdownTimer = setTimeout(() => this.onCountdownEnd(), Math.max(0, endsAt - Date.now()));
+    this.countdownTimer.unref();
     this.changed();
+  }
+
+  /** Go live, unless you've already moved to another scene, turned this off, or asked to wait. */
+  async onCountdownEnd() {
+    if (!this.goLiveAfter || !this.config.data.scenes.autoLive || this.obs?.state.scene !== SCENES.starting) return;
+    await this.autoSwitch(this.liveScene, 'The countdown ended');
   }
 
   // ---------- Twitch ----------
@@ -316,6 +353,13 @@ const ACTIONS = {
     app.alert(a.kind, SAMPLE[a.kind]);
   },
   countdown: (app, a) => app.startCountdown(Math.min(180, Math.max(1, Number(a.minutes) || app.config.data.scenes.starting.minutes))),
+  'countdown-add': (app) => app.setCountdown(Math.max(Date.now(), app.countdownEndsAt ?? 0) + 120_000),
+  'countdown-wait': (app, a) => { app.goLiveAfter = !a.wait; },
+  arrange: async (app, a) => {
+    if (!app.obs) throw new Error('Demo mode does not connect to OBS');
+    app.setConfig('camera', a);
+    await app.obs.arrange();
+  },
   shield: async (app, a) => {
     await app.helix.setShield(Boolean(a.on));
     app.shield = Boolean(a.on);
@@ -346,7 +390,10 @@ const ACTIONS = {
   'obs-connect': (app) => app.obs?.start(),
   'obs-setup': async (app, a) => {
     if (!app.obs) throw new Error('Demo mode does not connect to OBS');
-    return { added: await app.obs.setup(a.scene || undefined) };
+    const added = await app.obs.setup(a.scene || undefined);
+    app.setConfig('scenes', { ...app.config.data.scenes, liveScene: a.scene || '' });
+    await app.obs.refresh();
+    return { added };
   },
   'obs-scene': (app, a) => { if (!app.obs) throw new Error('Demo mode does not connect to OBS'); return app.obs.switchTo(text(a.scene, 'Scene', 200)); },
   poll: async (app, a) => {

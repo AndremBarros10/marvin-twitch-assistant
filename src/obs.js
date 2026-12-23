@@ -1,29 +1,31 @@
 import { EventEmitter } from 'node:events';
 import OBSWebSocket from 'obs-websocket-js';
 
-export const SCENES = { starting: 'SA Starting Soon', live: 'SA Live', brb: 'SA Be Right Back', ending: 'SA Ending' };
+import { layout, cameraTransform } from './layout.js';
 
-// Laid out for 1920x1080 and scaled to the real canvas.
-const OVERLAYS = {
-  'SA Alerts': { page: 'alerts', w: 900, h: 320, x: 510, y: 60 },
-  'SA Chat': { page: 'chat', w: 440, h: 620, x: 1450, y: 330 },
-  'SA Goals': { page: 'goals', w: 440, h: 200, x: 30, y: 30 },
-  'SA Poll': { page: 'poll', w: 440, h: 380, x: 30, y: 260 },
-  'SA Latest events': { page: 'events', w: 900, h: 60, x: 30, y: 990 },
-};
+const P = 'MARVIN';
+export const SCENES = { starting: `${P} Starting Soon`, live: `${P} Live`, brb: `${P} Be Right Back`, ending: `${P} Ending` };
+const OLD = /^SA (Starting Soon|Live|Be Right Back|Ending|Starting Soon screen|Be Right Back screen|Ending screen|Alerts|Chat|Goals|Poll|Latest events)$/;
 
-/** OBS connection. Only ever creates things named "SA ..."; never edits or removes your own. */
+/** OBS connection. Only creates things named "MARVIN ...". The one thing of yours it touches is the camera you pick, which it moves. */
 export class Obs extends EventEmitter {
-  constructor(getConfig, port) {
+  constructor(getConfig, port, getScene = () => ({ camera: {}, live: SCENES.live })) {
     super();
+    this.getScene = getScene;
     this.getConfig = getConfig;
     this.port = port;
-    this.state = { connected: false, error: '', scene: '', scenes: [], streaming: false };
+    this.state = { connected: false, error: '', scene: '', scenes: [], sources: [], streaming: false };
     this.client = new OBSWebSocket();
     this.client.on('CurrentProgramSceneChanged', ({ sceneName }) => { this.update({ scene: sceneName }); this.emit('scene', sceneName); });
     this.client.on('SceneListChanged', () => this.refresh().catch(() => {}));
     this.client.on('SceneNameChanged', () => this.refresh().catch(() => {}));
-    this.client.on('StreamStateChanged', ({ outputActive }) => this.update({ streaming: outputActive }));
+    for (const e of ['SceneItemCreated', 'SceneItemRemoved', 'InputNameChanged']) this.client.on(e, () => this.refresh().catch(() => {}));
+    this.client.on('StreamStateChanged', ({ outputActive, outputState }) => {
+      this.update({ streaming: outputActive });
+      // Only a real start or stop: OBS also reports brief reconnects here.
+      if (outputState === 'OBS_WEBSOCKET_OUTPUT_STARTED') this.emit('stream-start');
+      if (outputState === 'OBS_WEBSOCKET_OUTPUT_STOPPED') this.emit('stream-stop');
+    });
     this.client.on('ConnectionClosed', (e) => {
       if (this.state.connected) this.update({ connected: false, error: e?.message || 'OBS closed the connection' });
       this.schedule();
@@ -56,6 +58,7 @@ export class Obs extends EventEmitter {
     const { url, password } = this.getConfig();
     try {
       await this.client.connect(url, password || undefined);
+      await this.renameOld();
       await this.refresh();
       const { outputActive } = await this.client.call('GetStreamStatus');
       this.update({ connected: true, error: '', streaming: outputActive });
@@ -68,9 +71,27 @@ export class Obs extends EventEmitter {
     }
   }
 
+  /** Earlier versions used "SA" names. Rename those in place, so nothing you arranged is lost. */
+  async renameOld() {
+    const scenes = (await this.client.call('GetSceneList')).scenes.map((x) => x.sceneName);
+    const inputs = (await this.client.call('GetInputList')).inputs.map((x) => x.inputName);
+    const taken = new Set([...scenes, ...inputs]);
+    for (const name of taken) {
+      const next = name.replace(/^SA /, `${P} `);
+      if (!OLD.test(name) || taken.has(next)) continue;
+      if (scenes.includes(name)) await this.client.call('SetSceneName', { sceneName: name, newSceneName: next });
+      else await this.client.call('SetInputName', { inputName: name, newInputName: next });
+    }
+  }
+
   async refresh() {
     const r = await this.client.call('GetSceneList');
-    this.update({ scenes: r.scenes.map((s) => s.sceneName).reverse(), scene: r.currentProgramSceneName });
+    const scenes = r.scenes.map((s) => s.sceneName).reverse();
+    const { live } = this.getScene();
+    const items = scenes.includes(live) ? (await this.client.call('GetSceneItemList', { sceneName: live })).sceneItems : [];
+    // Sources of yours on the live scene: the ones that could be a camera.
+    const sources = items.map((i) => i.sourceName).filter((n) => !n.startsWith(`${P} `)).reverse();
+    this.update({ scenes, sources, scene: r.currentProgramSceneName });
   }
 
   async switchTo(sceneName) {
@@ -78,7 +99,7 @@ export class Obs extends EventEmitter {
     await this.client.call('SetCurrentProgramScene', { sceneName });
   }
 
-  /** Create missing SA scenes, and put the overlays on `liveScene` (an existing scene, or "SA Live"). Safe to run again. */
+  /** Create missing MARVIN scenes, and put the overlays on `liveScene` (an existing scene, or "MARVIN Live"). Safe to run again. */
   async setup(liveScene = SCENES.live) {
     if (!this.state.connected) throw new Error('OBS is not connected');
     const { inputKinds } = await this.client.call('GetInputKindList', { unversioned: true });
@@ -98,11 +119,13 @@ export class Obs extends EventEmitter {
       const name = `${SCENES[kind]} screen`;
       if (await this.place(SCENES[kind], name, `scene?type=${kind}`, { w: 1920, h: 1080, x: 0, y: 0 }, baseWidth, baseHeight)) added.push(name);
     }
-    for (const [name, o] of Object.entries(OVERLAYS)) {
+    const spots = layout(this.getScene().camera);
+    for (const [key, o] of Object.entries(spots)) {
+      const name = `${P} ${key}`;
       if (await this.place(liveScene, name, o.page, o, baseWidth, baseHeight)) added.push(name);
     }
     // Alerts should also show on the starting and break screens.
-    for (const s of [SCENES.starting, SCENES.brb]) await this.place(s, 'SA Alerts', 'alerts', OVERLAYS['SA Alerts'], baseWidth, baseHeight);
+    for (const s of [SCENES.starting, SCENES.brb]) await this.place(s, `${P} Alerts`, 'alerts', layout().Alerts, baseWidth, baseHeight);
     await this.refresh();
     return added;
   }
@@ -120,10 +143,43 @@ export class Obs extends EventEmitter {
         inputSettings: { url: `http://localhost:${this.port}/overlay/${page}`, width: o.w, height: o.h, css: '' },
       }));
     }
-    await this.client.call('SetSceneItemTransform', {
-      sceneName, sceneItemId,
-      sceneItemTransform: { positionX: (o.x * W) / 1920, positionY: (o.y * H) / 1080, scaleX: W / 1920, scaleY: H / 1080 },
-    });
+    await this.client.call('SetSceneItemTransform', { sceneName, sceneItemId, sceneItemTransform: spot(o, W, H) });
     return true;
   }
+
+  /** Move the overlays, the camera frame and (if you picked one) your camera into the chosen layout. */
+  async arrange() {
+    if (!this.state.connected) throw new Error('OBS is not connected');
+    const { camera, live: sceneName } = this.getScene();
+    if (!this.state.scenes.includes(sceneName)) throw new Error('Press Set up OBS in the Setup tab first');
+    const { baseWidth: W, baseHeight: H } = await this.client.call('GetVideoSettings');
+    const spots = layout(camera);
+    const list = async () => (await this.client.call('GetSceneItemList', { sceneName })).sceneItems;
+    let items = await list();
+    const find = (n) => items.find((i) => i.sourceName === n);
+    const frame = spots['Camera frame'];
+
+    // Work out the camera first, so a problem there leaves everything where it was.
+    let cam;
+    if (frame && camera.source) {
+      const item = find(camera.source);
+      if (!item) throw new Error(`"${camera.source}" is not in the scene ${sceneName}`);
+      cam = { sceneItemId: item.sceneItemId, sceneItemTransform: cameraTransform(item.sceneItemTransform, frame, W, H) };
+    }
+    const frameName = `${P} Camera frame`;
+    if (frame) {
+      await this.place(sceneName, frameName, frame.page, frame, W, H);
+      items = await list();
+    }
+    const old = find(frameName);
+    if (old) await this.client.call('SetSceneItemEnabled', { sceneName, sceneItemId: old.sceneItemId, sceneItemEnabled: Boolean(frame) });
+    for (const [key, o] of Object.entries(spots)) {
+      const item = find(`${P} ${key}`);
+      if (item) await this.client.call('SetSceneItemTransform', { sceneName, sceneItemId: item.sceneItemId, sceneItemTransform: spot(o, W, H) });
+    }
+    if (cam) await this.client.call('SetSceneItemTransform', { sceneName, ...cam });
+    if (frame) await this.client.call('SetSceneItemIndex', { sceneName, sceneItemId: old.sceneItemId, sceneItemIndex: items.length - 1 });
+  }
 }
+
+const spot = (o, W, H) => ({ positionX: (o.x * W) / 1920, positionY: (o.y * H) / 1080, scaleX: ((o.scale ?? 1) * W) / 1920, scaleY: ((o.scale ?? 1) * H) / 1080 });

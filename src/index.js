@@ -43,7 +43,7 @@ async function startLive() {
   const auth = new TwitchAuth({ store: new JsonFile(path.join(dir, 'twitch-login.json')), getClientId: () => app.config.data.twitch.clientId });
   const helix = new Helix(auth);
   const eventsub = new EventSub(helix);
-  const obs = new Obs(() => app.config.data.obs, port);
+  const obs = new Obs(() => app.config.data.obs, port, () => ({ camera: app.config.data.camera, live: app.liveScene }));
   app.attach({ helix, auth, eventsub, obs });
 
   eventsub.on('event', (type, e) => app.handleEvent(type, e).catch((err) => app.addLog({ kind: 'error', text: type, reason: err.message })));

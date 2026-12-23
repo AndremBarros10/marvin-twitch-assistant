@@ -161,3 +161,62 @@ test('command cooldowns: shared by viewers, separate per command, skipped for mo
   assert.equal(await run('!uptime', 114), undefined, 'built-in commands wait 15 seconds');
   assert.ok(await run('!uptime', 115));
 });
+function studio(t, scenes = Object.values(SCENES)) {
+  const m = make(t);
+  m.obs.state.scenes = ['Game', ...scenes];
+  // Like OBS, report every switch.
+  m.obs.switchTo = async function (s) { m.calls.push(['switchTo', s]); this.state.scene = s; this.emit('scene', s); };
+  m.go = (s) => { m.obs.state.scene = s; m.obs.emit('scene', s); };
+  m.switches = () => m.named('switchTo').map((c) => c[1]);
+  return m;
+}
+const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+
+test('starting the stream opens on Starting Soon, then goes live when the countdown ends', async (t) => {
+  const { app, obs, switches } = studio(t);
+  obs.emit('stream-start'); await settle();
+  assert.deepEqual(switches(), [SCENES.starting]);
+  assert.ok(app.countdownEndsAt > Date.now() + 290_000);
+  app.setCountdown(Date.now() + 40); await settle(90);
+  assert.deepEqual(switches(), [SCENES.starting, SCENES.live]);
+  assert.equal(app.log[0].kind, 'scene');
+});
+test('the countdown uses your own live scene, and starting again on Starting Soon resets it', async (t) => {
+  const { app, obs, go, switches } = studio(t);
+  app.setConfig('scenes', { ...app.config.data.scenes, liveScene: 'Game' });
+  go(SCENES.starting);
+  app.setCountdown(Date.now() + 5000);
+  obs.emit('stream-start'); await settle();
+  assert.ok(app.countdownEndsAt > Date.now() + 290_000);
+  assert.deepEqual(switches(), []);
+  app.setCountdown(Date.now() + 20); await settle(60);
+  assert.deepEqual(switches(), ['Game']);
+});
+test('no automatic switch when you moved on, asked to wait, added time, or turned it off', async (t) => {
+  const { app, go, switches } = studio(t);
+  go(SCENES.starting); go(SCENES.brb);
+  app.setCountdown(Date.now() + 10); await settle(50);
+  go(SCENES.starting);
+  await app.action('countdown-wait', { wait: true });
+  app.setCountdown(Date.now() + 10); await settle(50);
+  go(SCENES.starting);
+  app.setCountdown(Date.now() + 20); await app.action('countdown-add'); await settle(60);
+  assert.ok(app.countdownEndsAt > Date.now() + 110_000);
+  app.setConfig('scenes', { ...app.config.data.scenes, autoLive: false });
+  app.setCountdown(Date.now() + 10); await settle(50);
+  assert.deepEqual(switches(), []);
+});
+test('stream start does not switch after a dropped stream, when turned off, or without the scene', async (t) => {
+  const a = studio(t);
+  a.go('Game'); a.obs.emit('stream-stop'); a.obs.emit('stream-start'); await settle();
+  assert.deepEqual(a.switches(), []);
+  await a.app.onStreamStart(Date.now() + 601_000);
+  assert.deepEqual(a.switches(), [SCENES.starting], 'a later stream starts normally');
+  const b = studio(t);
+  b.app.setConfig('scenes', { ...b.app.config.data.scenes, autoStarting: false });
+  b.obs.emit('stream-start'); await settle();
+  assert.deepEqual(b.switches(), []);
+  const c = studio(t, []);
+  c.obs.emit('stream-start'); await settle();
+  assert.deepEqual(c.switches(), []);
+});

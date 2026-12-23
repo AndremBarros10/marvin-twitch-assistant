@@ -72,7 +72,7 @@ function draw(node, data, make) {
   node.dataset.key = key;
   node.replaceChildren(...[make()].flat().filter(Boolean));
 }
-const DID = { delete: 'Deleted', timeout: 'Timed out', ban: 'Banned', allow: 'Allowed', error: 'Problem', shield: '' };
+const DID = { delete: 'Deleted', timeout: 'Timed out', ban: 'Banned', allow: 'Allowed', error: 'Problem', shield: '', scene: '' };
 function updateLive() {
   draw(live.review, S.review, () => (S.review.length ? S.review.map((r) => {
     const decide = (decision, done) => () => act('review', { id: r.id, decision }, done);
@@ -82,8 +82,12 @@ function updateLive() {
   draw(live.log, S.log, () => (S.log.length ? S.log.slice(0, 60).map((e) => el('div', { class: 'item' },
     el('p', {}, el('span', { class: 'dim' }, `${time(e.at)} `), `${DID[e.kind] ?? ''} `, e.user && el('b', {}, e.user), ' ', e.text), (e.reason || e.seconds) && el('p', { class: 'dim' }, [e.reason, e.seconds && `${e.seconds}s`, e.byYou && 'by you', e.undone && 'undone'].filter(Boolean).join(', ')),
     ['timeout', 'ban'].includes(e.kind) && !e.undone && btn('Undo', () => act('undo', { id: e.id }, 'Undone')))) : el('p', { class: 'dim' }, 'No actions yet.')));
-  draw(live.scenes, [S.obs, S.countdownEndsAt], () => (S.obs.connected
-    ? [...S.obs.scenes.map((s) => btn(s, () => act('obs-scene', { scene: s }), s === S.obs.scene ? 'main' : '')), btn('Restart countdown', () => act('countdown', {}, 'Countdown restarted'))]
+  const starting = S.obs.scene === S.sceneNames.starting && S.countdownEndsAt > Date.now();
+  draw(live.scenes, [S.obs, S.countdownEndsAt, S.goLiveAfter, S.config.scenes.autoLive, starting], () => (S.obs.connected
+    ? [starting && S.config.scenes.autoLive && el('p', {}, S.goLiveAfter ? `Going to ${S.liveScene} at ${new Date(S.countdownEndsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. Your camera will be on air.` : 'Staying here when the countdown ends.'),
+      starting && btn('Add 2 minutes', () => act('countdown-add', {}, 'Added 2 minutes')),
+      starting && S.config.scenes.autoLive && btn(S.goLiveAfter ? "Don't switch" : 'Switch after all', () => act('countdown-wait', { wait: S.goLiveAfter })),
+      ...S.obs.scenes.map((s) => btn(s, () => act('obs-scene', { scene: s }), s === S.obs.scene ? 'main' : '')), btn('Restart countdown', () => act('countdown', {}, 'Countdown restarted'))]
     : el('p', { class: 'dim' }, S.obs.error || 'OBS is not connected')));
   draw(live.shield, S.shield, () => [el('p', { class: 'dim' }, 'Shield Mode locks chat down using the rules you set in Twitch.'), btn(S.shield ? 'Turn Shield Mode off' : 'Turn Shield Mode on', () => act('shield', { on: !S.shield }), S.shield ? 'main' : 'bad')]);
   const running = (S.poll && !S.poll.done) || (S.prediction && !S.prediction.done);
@@ -148,23 +152,37 @@ const reloadSoon = () => setTimeout(() => show(tab), 200);
 function buildOverlays() {
   const { theme, alerts, scenes } = S.config;
   const accent = el('input', { type: 'color', value: theme.accent }); const name = txt(theme.name);
+  const opacity = el('input', { type: 'range', min: 0.3, max: 1, step: 0.05, value: theme.opacity }); const fade = num(theme.chatFade);
   const LABEL = { follow: 'Follow', sub: 'New sub', resub: 'Resub', gift: 'Gifted subs', cheer: 'Bits', raid: 'Raid', reward: 'Reward' };
   const a = Object.entries(LABEL).map(([k, l]) => { const on = el('input', { type: 'checkbox', checked: alerts[k].enabled, 'aria-label': `${l} on` }); const t = txt(alerts[k].text); t.setAttribute('aria-label', `${l} text`); return { k, on, t, node: el('div', { class: 'edit alerts' }, on, el('span', {}, l), t, btn('Test', () => act('test-alert', { kind: k }, 'Sent to the alert overlay'))) }; });
   const volume = el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: alerts.volume }); const seconds = num(alerts.seconds, 1);
   const cheerMin = num(alerts.cheer.minimum, 1); const raidMin = num(alerts.raid.minimum, 1);
   const s = [['starting', 'Starting soon'], ['brb', 'Break'], ['ending', 'Ending']].map(([k, l]) => ({ k, l, title: txt(scenes[k].title), subtitle: txt(scenes[k].subtitle) }));
   const minutes = num(scenes.starting.minutes, 1); const so = check('Shout out raiders automatically', scenes.autoShoutoutRaids);
-  const urls = [['Alerts', 'alerts', '900 x 320'], ['Chat', 'chat', '440 x 620'], ['Goals', 'goals', '440 x 200'], ['Poll and prediction', 'poll', '440 x 380'], ['Latest events', 'events', '900 x 60'], ['Starting soon', 'scene?type=starting', '1920 x 1080'], ['Break', 'scene?type=brb', '1920 x 1080'], ['Ending', 'scene?type=ending', '1920 x 1080']];
+  const first = check('When I press Start Streaming, open on Starting Soon', scenes.autoStarting); const go = check('When the countdown ends, switch to my live scene', scenes.autoLive);
+  const urls = [['Alerts', 'alerts', '900 x 320'], ['Chat', 'chat', '440 x 620'], ['Goals', 'goals', '440 x 200'], ['Poll and prediction', 'poll', '440 x 380'], ['Latest events', 'events', '900 x 60'], ['Camera frame', 'camera', '640 x 404'], ['Starting soon', 'scene?type=starting', '1920 x 1080'], ['Break', 'scene?type=brb', '1920 x 1080'], ['Ending', 'scene?type=ending', '1920 x 1080']];
   return el('div', { class: 'wide' },
-    panel('Look', el('div', { class: 'grid' }, field('Accent colour', accent), field('Name on the scenes (blank uses your channel name)', name)), btn('Save look', () => save('theme', { accent: accent.value, name: name.value }), 'main')),
+    panel('Look', el('div', { class: 'grid' }, field('Accent colour', accent), field('Name on the scenes and camera (blank uses your channel name)', name), field('How solid the boxes are', opacity), field('Fade chat after (seconds, 0 keeps it)', fade)), btn('Save look', () => save('theme', { accent: accent.value, name: name.value, opacity: opacity.value, chatFade: fade.value }), 'main')),
+    buildCamera(),
     panel('Alerts', el('p', { class: 'dim' }, 'Text can use {user}, {amount} and {reward}. Save before testing changes.'), ...a.map((x) => x.node),
       el('div', { class: 'grid' }, field('Volume', volume), field('Seconds on screen', seconds), field('Smallest cheer (bits)', cheerMin), field('Smallest raid (viewers)', raidMin)),
       btn('Save alerts', () => save('alerts', { volume: volume.value, seconds: seconds.value, ...Object.fromEntries(a.map((x) => [x.k, { enabled: x.on.checked, text: x.t.value, ...(x.k === 'cheer' && { minimum: cheerMin.value }), ...(x.k === 'raid' && { minimum: raidMin.value }) }])) }), 'main')),
     panel('Goals', rows('goals', [['metric', 'Counts', (v) => select([['followers', 'Followers'], ['subs', 'Subs']], v)], ['label', 'Label', txt], ['target', 'Target', (v) => num(v, 1)]], { metric: 'followers', label: 'Follower goal', target: 100, enabled: true })),
-    panel('Scenes', ...s.map((x) => el('div', { class: 'grid' }, field(`${x.l} title`, x.title), field(`${x.l} subtitle`, x.subtitle))), field('Countdown (minutes)', minutes), so.node,
-      btn('Save scenes', () => save('scenes', { ...Object.fromEntries(s.map((x) => [x.k, { title: x.title.value, subtitle: x.subtitle.value, ...(x.k === 'starting' && { minutes: minutes.value }) }])), autoShoutoutRaids: so.input.checked }), 'main')),
+    panel('Scenes', ...s.map((x) => el('div', { class: 'grid' }, field(`${x.l} title`, x.title), field(`${x.l} subtitle`, x.subtitle))), field('Countdown (minutes)', minutes), first.node, go.node, so.node,
+      btn('Save scenes', () => save('scenes', { ...Object.fromEntries(s.map((x) => [x.k, { title: x.title.value, subtitle: x.subtitle.value, ...(x.k === 'starting' && { minutes: minutes.value }) }])), autoShoutoutRaids: so.input.checked, autoStarting: first.input.checked, autoLive: go.input.checked, liveScene: scenes.liveScene }), 'main')),
     panel('Overlay addresses', el('p', { class: 'dim' }, 'Setup can add these to OBS for you. To add one by hand, use a Browser source with this address and size.'),
       ...urls.map(([l, p, size]) => el('div', { class: 'item' }, `${l}, ${size} `, el('code', {}, `${location.origin}/overlay/${p}`), ' ', btn('Copy', () => navigator.clipboard.writeText(`${location.origin}/overlay/${p}`).then(() => toast('Copied')))))));
+}
+
+function buildCamera() {
+  const c = S.config.camera;
+  const position = select([['none', 'No camera'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right'], ['bottom-center', 'Bottom centre'], ['top-left', 'Top left'], ['top-right', 'Top right']], c.position);
+  const size = select([['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], c.size);
+  const names = [...new Set([...S.obs.sources ?? [], c.source].filter(Boolean))];
+  const source = select([['', 'Just add the frame'], ...names.map((n) => [n, n])], c.source);
+  return panel('Camera', el('p', { class: 'dim' }, `Puts a frame on ${S.liveScene} and moves the other overlays out of its way. If you pick your camera, it is cropped to 16:9 and moved behind the frame. Nothing else of yours moves.`),
+    el('div', { class: 'grid' }, field('Position', position), field('Size', size), field('Camera source in OBS', source)),
+    btn('Apply to OBS', () => act('arrange', { position: position.value, size: size.value, source: source.value }, 'Layout applied'), 'main'));
 }
 
 const setup = {};
@@ -186,7 +204,7 @@ function updateSetup() {
     el('p', {}, S.twitch.user ? `Connected as ${S.twitch.user}. ` : 'Not connected. ', el('span', { class: 'dim' }, S.twitch.detail)), S.twitch.user && btn('Disconnect', () => act('logout'))]);
   draw(setup.obs, [S.obs.connected, S.obs.error, S.obs.scenes], () => {
     if (!S.obs.connected) return el('p', { class: 'dim' }, S.obs.error);
-    const pick = select([['', 'Make a new scene called SA Live'], ...S.obs.scenes.filter((s) => !Object.values(S.sceneNames).includes(s)).map((s) => [s, `Add to my scene: ${s}`])], '');
+    const pick = select([['', 'Make a new scene called MARVIN Live'], ...S.obs.scenes.filter((s) => !Object.values(S.sceneNames).includes(s)).map((s) => [s, `Add to my scene: ${s}`])], '');
     return [el('h3', {}, 'Build the scenes'), el('p', { class: 'dim' }, 'Adds Starting Soon, Be Right Back and Ending scenes, plus the overlays on your live scene. Nothing you already have is changed or removed.'), field('Where should the live overlays go?', pick),
       btn('Set up OBS', () => act('obs-setup', { scene: pick.value }).then((r) => r && toast(r.added.length ? `Added ${r.added.length} items to OBS` : 'Everything was already there')), 'main')];
   });

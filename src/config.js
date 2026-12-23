@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { POSITIONS, SIZES } from './layout.js';
 
 export const DEFAULTS = {
   twitch: { clientId: '' },
   obs: { url: 'ws://127.0.0.1:4455', password: '', enabled: true },
-  theme: { accent: '#ff6a3d', name: '' },
+  theme: { accent: '#ff6a3d', name: '', opacity: 0.85, chatFade: 60 },
+  camera: { position: 'none', size: 'medium', source: '' },
   moderation: {
     enabled: true,
     exemptVips: true,
@@ -58,6 +60,9 @@ export const DEFAULTS = {
     brb: { title: 'Be right back', subtitle: 'Short break, stay around' },
     ending: { title: 'Thanks for watching', subtitle: 'See you next stream' },
     autoShoutoutRaids: true,
+    liveScene: '', // blank means MARVIN's own live scene
+    autoStarting: true,
+    autoLive: true,
   },
   rewards: [],
 };
@@ -72,12 +77,14 @@ const ENUMS = {
   level: ['everyone', 'sub', 'vip', 'mod', 'broadcaster'],
   metric: ['followers', 'subs'],
   action: ['alert', 'scene'],
+  position: POSITIONS,
+  size: Object.keys(SIZES),
 };
 const MIN = {
   target: 1, minutes: 1, cost: 1, seconds: 1, repeatCount: 2, floodCount: 3,
   severeTimeout: 1, spamTimeout: 1, strikesBeforeTimeout: 1, permitSeconds: 5, mentionLimit: 1,
 };
-const MAX = { volume: 1, severeTimeout: 1209600, spamTimeout: 1209600, seconds: 600 };
+const MAX = { volume: 1, opacity: 1, severeTimeout: 1209600, spamTimeout: 1209600, seconds: 600 };
 
 /** Fit untrusted or old data to the shape of `shape`; anything invalid falls back to the default. */
 export function coerce(shape, input, key = '') {

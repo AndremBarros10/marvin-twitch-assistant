@@ -2,9 +2,9 @@
 
 | | |
 | --- | --- |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-23 |
-| Status | Built, tested against a simulated Twitch, and checked by hand on a real channel with OBS while offline (2026-12-23). Not yet used for a full live stream. |
+| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 changes are tested automatically and in OBS, but not yet on a real channel. Not yet used for a full live stream. |
 
 ## 1. Purpose
 
@@ -30,7 +30,7 @@ MARVIN (**M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**
 
 ## 4. Functional requirements
 
-Everything in this section is in version 1. The **Checked** column says how each item was tested:
+Everything in this section is in version 1.1. The **Checked** column says how each item was tested:
 
 - **Test**: automated test, with Twitch and, where needed, OBS simulated. ALR-4 and NFR-5 run in a real browser
 - **OBS**: run against OBS Studio 30.0.2
@@ -85,15 +85,20 @@ Everything in this section is in version 1. The **Checked** column says how each
 | OVR-4 | Bar with the latest follow, sub, cheer and raid. | Demo |
 | OVR-5 | Starting Soon scene with a countdown that begins when OBS switches to it. Break and Ending scenes. | Test and demo |
 | OVR-6 | Accent colour, channel name and scene text are editable. | Test (saving) |
+| OVR-7 | Camera frame with five positions and three sizes. The other overlays move out of its way, and the chosen camera is cropped to 16:9 and placed behind the frame. | Test and OBS (with a stand-in camera) |
+| OVR-8 | Chat messages fade after a set time, and the overlay boxes can be made more or less solid. | Demo (appearance only) |
+| OVR-9 | When the stream starts, open on Starting Soon. Skipped if the stream dropped within the last 10 minutes. | Test |
+| OVR-10 | When the countdown ends, switch to the live scene, unless the streamer adds time, chooses to stay, or has moved to another scene. | Test |
 
 ### 4.5 OBS
 
 | ID | Requirement | Checked |
 | --- | --- | --- |
 | OBS-1 | Connect with a password, and reconnect by itself if OBS restarts. | OBS and channel |
-| OBS-2 | Create the break scenes and add the overlays to a new or existing scene, fitted to the canvas size. | OBS (existing scene, with a stand-in source) and channel (SA Live) |
-| OBS-3 | Never change or remove the streamer's own scenes and sources. Running setup twice adds nothing twice. | OBS |
+| OBS-2 | Create the break scenes and add the overlays to a new or existing scene, fitted to the canvas size. | OBS (existing scene, with a stand-in source) and channel |
+| OBS-3 | Never change or remove the streamer's own scenes and sources, except to position the camera they pick. Running setup twice adds nothing twice. | OBS |
 | OBS-4 | Switch scenes from the dashboard. | OBS (the switch itself) |
+| OBS-5 | Rename items made by version 1.0 from "SA" to "MARVIN", keeping their place. | OBS |
 
 ### 4.6 Polls, predictions and rewards
 

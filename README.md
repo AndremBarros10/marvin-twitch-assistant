@@ -17,7 +17,7 @@ Streaming alone means playing, talking and watching chat at the same time. MARVI
 
 It uses fixed rules rather than AI, so there are no usage costs. Your Twitch login stays on your PC.
 
-![The overlays as they are laid out in OBS: goals, poll, alert, chat box and latest events](docs/images/overlays.png)
+![The overlays as they are laid out in OBS: goals, poll, alert, chat box, camera frame and latest events](docs/images/overlays.png)
 
 *Both pictures use made-up demo data. In the second, a plain background stands in for your game.*
 
@@ -29,7 +29,7 @@ It uses fixed rules rather than AI, so there are no usage costs. Your Twitch log
 
 MARVIN listens to your channel through Twitch's official API. It checks each message, acts on it, and sends alerts and chat to the overlay pages that OBS shows on stream.
 
-> **Status: version 1.0.0.** Working on a real Twitch channel with OBS: login, commands, link removal, overlays, alerts with sound, and reconnecting to OBS were all checked by hand while offline. It hasn't been through a full live stream yet, and polls, predictions and channel points have only been tested against a simulated Twitch. Before your own first stream, go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream).
+> **Status: version 1.1.0.** Version 1.0 worked on a real Twitch channel with OBS: login, commands, link removal, overlays, alerts with sound, and reconnecting to OBS were all checked by hand while offline. The new automatic scene switching and camera layout still need that check. MARVIN hasn't been through a full live stream yet, and polls, predictions and channel points have only been tested against a simulated Twitch. Before your own first stream, go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream).
 
 ## What you need
 
@@ -53,6 +53,11 @@ Open http://localhost:4747. Demo mode uses made-up chat and never contacts Twitc
 3. In OBS, turn on Tools > WebSocket Server Settings > Enable WebSocket server, and enter its password in Setup.
 4. Press **Set up OBS**. This adds three break scenes and puts the overlays on a new scene or on one you already have. Your existing scenes and sources aren't changed.
 5. Press **Test** next to an alert in the Overlays tab. If you see it but viewers wouldn't hear it, check that OBS is capturing Desktop Audio.
+
+## Scenes and camera
+
+- **Automatic switching:** pressing Start Streaming in OBS opens on Starting Soon. When the countdown ends, MARVIN switches to your live scene, so **your camera goes on air by itself**. In the Live tab you can add 2 minutes or stay where you are. Both switches can be turned off under Overlays > Scenes.
+- **Camera:** in Overlays > Camera, choose a position, a size and your camera. The other overlays move out of the way.
 
 ## What moderation does
 

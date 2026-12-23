@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
-const PAGES = { '/': 'dashboard/index.html', '/overlay/alerts': 'overlay/index.html', '/overlay/chat': 'overlay/index.html', '/overlay/goals': 'overlay/index.html', '/overlay/poll': 'overlay/index.html', '/overlay/events': 'overlay/index.html', '/overlay/scene': 'overlay/index.html' };
+const PAGES = { '/': 'dashboard/index.html', '/overlay/alerts': 'overlay/index.html', '/overlay/chat': 'overlay/index.html', '/overlay/goals': 'overlay/index.html', '/overlay/poll': 'overlay/index.html', '/overlay/events': 'overlay/index.html', '/overlay/scene': 'overlay/index.html', '/overlay/camera': 'overlay/index.html' };
 
 export function createServer(app, port) {
   // This server can ban people, so other websites open in your browser must not be able to reach it.
