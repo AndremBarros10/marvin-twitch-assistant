@@ -30,6 +30,14 @@ test('scams with a link time out; without one they go to review', () => {
   for (const t of ['Best viewers and followers on streamgrow dot com', 'Cheap viewers on streamboo.com', 'buy followers bigfollows . com']) assert.equal(act(t), 'timeout', t);
   assert.equal(act('wanna buy followers lol'), 'review');
 });
+test('Portuguese scams: link times out, bare advert goes to review, normal talk passes', () => {
+  for (const t of ['Compre seguidores baratos em segue.xyz', 'comprar visualizações segueja ponto com', 'compra seguidores segueja . com', 'Queres mais viewers? vê viewstop.net', 'skins grátis em skinfree.gg', 'Ganhe dinheiro fácil: rico.site/abc', 'jogo do tigrinho paga muito bet.com/x', 'os melhores viewers (ponto) com']) assert.equal(act(t), 'timeout', t);
+  for (const t of ['Compre seguidores', 'vendo seguidores', 'seguidores muito baratos', 'compra seguidores lol. com certeza']) assert.equal(act(t), 'review', t);
+  for (const t of ['vocês são os melhores viewers', 'quero mais seguidores um dia', 'skin grátis hoje no jogo', 'ganhei dinheiro no jogo', 'compra o escudo primeiro', 'parabéns pelos 100 seguidores', 'fui ali. com calma', 'compra a espada, os viewers agradecem muito mesmo']) {
+    const r = make().evaluate(msg(t));
+    assert.equal(r.action, 'allow', `${t} -> ${JSON.stringify(r)}`);
+  }
+});
 test('links: allow list, subdomains, lookalikes, VIPs', () => {
   assert.equal(act('see coolclips.xyz/abc'), 'delete');
   assert.equal(act('https://twitch.tv@evil.com/x'), 'delete');
@@ -62,7 +70,7 @@ test('mods and streamer are exempt; custom and watched words work', () => {
 });
 test('worst-case input stays fast', () => {
   const m = make({ blockedTerms: ['aaaaaaaa', 'a b c d'] });
-  for (const s of ['a'.repeat(500), 'a.'.repeat(250), 'a_*-'.repeat(125), 'buy '.repeat(125), 'x-'.repeat(250), 'dot '.repeat(125)]) {
+  for (const s of ['a'.repeat(500), 'a.'.repeat(250), 'a_*-'.repeat(125), 'buy '.repeat(125), 'x-'.repeat(250), 'dot '.repeat(125), 'compra '.repeat(70), 'viewers '.repeat(60), 'ganha gratis '.repeat(38), 'abc ponto '.repeat(50), ' '.repeat(400) + 'abc' + ' '.repeat(90)]) {
     const t = performance.now();
     m.evaluate(msg(s));
     assert.ok(performance.now() - t < 50, `${s.slice(0, 12)} took ${performance.now() - t}ms`);

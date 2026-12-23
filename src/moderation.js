@@ -36,12 +36,28 @@ const TLDS = 'com|net|org|gg|tv|io|ru|xyz|shop|site|store|online|info|biz|cc|ly|
 const WORDY_TLDS = 'co|me|to|be|br|pt|es|uk|de|fr|top|link|live|app|dev|pro|fun|space|gift|ws';
 const LINK = new RegExp(`((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:(?:${TLDS})(?![a-z0-9-]|\\.[a-z0-9])|(?:${WORDY_TLDS})(?=\\/\\S)))`, 'gi');
 const RAW_URL = /https?:\/\/([^\s/?#]+)/gi;
-const HIDDEN_LINK = /\b[a-z0-9-]{3,}\s*(?:\(dot\)|\[dot\]|\sdot\s|\s\.\s?|\.\s)\s*(?:com|net|ru|xyz|top|shop|store|site|online)\b/i;
+const HIDDEN_TLD = '(?:com|net|ru|xyz|top|shop|store|site|online)\\b';
+const HIDDEN_LINK = [
+  new RegExp(`\\b[a-z0-9-]{3,}\\s*(?:\\(dot\\)|\\[dot\\]|\\(ponto\\)|\\[ponto\\]|\\sdot\\s)\\s*${HIDDEN_TLD}`, 'i'),
+  // "com" is also Portuguese for "with", so here it can't be followed by another word.
+  new RegExp(`\\b[a-z0-9-]{3,}\\s*(?:\\sponto\\s|\\s\\.\\s?|\\.\\s)\\s*${HIDDEN_TLD}(?!\\s+[\\p{L}\\p{N}])`, 'iu'),
+];
+
+const PT_AUDIENCE = '(?:seguidores|viewers?|views|espectadores|visualizacoes|inscritos|viewbots?)';
+// Adverts for fake viewers and followers. Suspicious even without a link. Matched with accents removed.
 const SCAM = [
   /\b(?:buy|cheap|best|get|want|free|real)\b.{0,25}\b(?:viewers?|followers?|primes?|viewbots?)\b.{0,60}/,
   /\b(?:streamboo|bigfollows|viewerlabs?|streamrise)\b/,
-  // Common in normal gaming chat, so on its own it's ignored.
+  new RegExp(`\\b(?:compr(?:a|ar|e|em)|vend(?:o|e|emos))\\s+(?:[^\\s,.;!?]+\\s+){0,3}${PT_AUDIENCE}\\b`),
+  new RegExp(`\\b${PT_AUDIENCE}\\s+(?:\\S+\\s+){0,2}(?:baratos?|baratas?|a venda)\\b`),
+];
+// Common in normal chat, so these only count when a link comes with them.
+const SCAM_WITH_LINK = [
   /\bfree\b.{0,15}\b(?:nitro|skins?|v-?bucks|robux|giftcards?)\b/,
+  /\b(?:nitro|skins?|v-?bucks|robux|gift ?cards?|pix)\b.{0,15}\b(?:gratis|gratuit[oa]s?|de graca)\b/,
+  /\b(?:gratis|ganh(?:a|ar|e))\b.{0,20}\b(?:nitro|skins?|v-?bucks|robux|gift ?cards?|pix|dinheiro)\b/,
+  /\b(?:dinheiro facil|renda extra|tigrinho)\b/,
+  new RegExp(`\\b(?:ganh(?:a|ar|e)|melhores|mais|quer(?:es)?|aument(?:a|ar|e)|gratis)\\b.{0,25}\\b${PT_AUDIENCE}\\b`),
 ];
 
 export function findDomains(text) {
@@ -84,12 +100,14 @@ export class Moderator {
     const domains = findDomains(text);
     const allowed = c.allowedDomains.map((d) => d.toLowerCase().replace(/^(?:https?:\/\/)?(?:www\.)?/, '').replace(/\/.*$/, ''));
     const badDomains = domains.filter((d) => !allowed.some((a) => d === a || d.endsWith(`.${a}`)));
-    const hidden = HIDDEN_LINK.test(text);
-    const scam = c.scamFilter ? SCAM.findIndex((r) => r.test(strip(text))) : -1;
-    if (scam >= 0) {
-      // The phrase alone may be a joke; the phrase plus a link is an advert.
-      if (badDomains.length || hidden) return { rule: 'scam', reason: 'Scam or bot advert with a link', severe: true, suggestBan: true };
-      if (scam < 2) return { rule: 'scam', reason: 'Looks like a scam advert, but has no link', unclear: true };
+    const plain = strip(text);
+    const matches = (list) => list.some((r) => r.test(plain));
+    if (c.scamFilter) {
+      const advert = matches(SCAM);
+      const linked = badDomains.length > 0 || HIDDEN_LINK.some((r) => r.test(text));
+      if (linked && (advert || matches(SCAM_WITH_LINK))) return { rule: 'scam', reason: 'Scam or bot advert with a link', severe: true, suggestBan: true };
+      // The phrase alone may be a joke, so a person decides.
+      if (advert) return { rule: 'scam', reason: 'Looks like a scam advert, but has no link', unclear: true };
     }
     const blocked = this.hasTerm(norm, c.blockedTerms);
     if (blocked) return { rule: 'blocked', reason: `Blocked term: ${blocked}` };
