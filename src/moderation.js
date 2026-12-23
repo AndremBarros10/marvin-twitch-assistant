@@ -46,13 +46,14 @@ const HIDDEN_LINK = [
 const PT_AUDIENCE = '(?:seguidores|viewers?|views|espectadores|visualizacoes|inscritos|viewbots?)';
 // Adverts for fake viewers and followers. Suspicious even without a link. Matched with accents removed.
 const SCAM = [
-  /\b(?:buy|cheap|best|get|want|free|real)\b.{0,25}\b(?:viewers?|followers?|primes?|viewbots?)\b.{0,60}/,
+  /\b(?:buy|cheap)\b.{0,25}\b(?:viewers?|followers?|primes?|viewbots?)\b/,
   /\b(?:streamboo|bigfollows|viewerlabs?|streamrise)\b/,
   new RegExp(`\\b(?:compr(?:a|ar|e|em)|vend(?:o|e|emos))\\s+(?:[^\\s,.;!?]+\\s+){0,3}${PT_AUDIENCE}\\b`),
   new RegExp(`\\b${PT_AUDIENCE}\\s+(?:\\S+\\s+){0,2}(?:baratos?|baratas?|a venda)\\b`),
 ];
 // Common in normal chat, so these only count when a link comes with them.
 const SCAM_WITH_LINK = [
+  /\b(?:best|get|want|free|real)\b.{0,25}\b(?:viewers?|followers?|primes?|viewbots?)\b/,
   /\bfree\b.{0,15}\b(?:nitro|skins?|v-?bucks|robux|giftcards?)\b/,
   /\b(?:nitro|skins?|v-?bucks|robux|gift ?cards?|pix)\b.{0,15}\b(?:gratis|gratuit[oa]s?|de graca)\b/,
   /\b(?:gratis|ganh(?:a|ar|e))\b.{0,20}\b(?:nitro|skins?|v-?bucks|robux|gift ?cards?|pix|dinheiro)\b/,

@@ -42,7 +42,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 | ID | Requirement | Checked |
 | --- | --- | --- |
 | MOD-1 | Time out slurs, including disguised spellings, and suggest a ban. | Test |
-| MOD-2 | Time out scam and viewer-bot adverts that contain a link, and suggest a ban. Send viewer and follower adverts without a link to review. Covers English and Portuguese. | Test |
+| MOD-2 | Time out scam and viewer-bot adverts that contain a link, and suggest a ban. Send offers to buy or sell viewers or followers without a link to review. Covers English and Portuguese. | Test |
 | MOD-3 | Delete links to sites that are not on the allowed list. | Test |
 | MOD-4 | Delete messages containing words the streamer has blocked. | Test |
 | MOD-5 | Delete repeated messages and message floods. | Test |

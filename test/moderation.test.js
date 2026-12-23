@@ -9,7 +9,7 @@ const msg = (text, roles = {}, user) => ({ userId: user ?? `u${++n}`, login: use
 const act = (text, over, roles) => make(over).evaluate(msg(text, roles)).action;
 
 test('ordinary chat is left alone', () => {
-  for (const t of ['hello!', 'that was sick', 'what do I do...then?', 'lol.me too', 'I main Node.js', 'ok.so what now', 'version 1.2.3', 'GG', 'my friend Kike says hi', 'he is from Niger', 'snigger', 'qué onda, ¿cómo están?', 'Olá, tudo bem? Não acredito', 'best stream ever', '🔥🔥🔥', 'https://www.youtube.com/watch?v=x', 'clips.twitch.tv/abc', 'free Palworld skin when', 'the followers of Hades are cheap mobs']) {
+  for (const t of ['hello!', 'that was sick', 'what do I do...then?', 'lol.me too', 'I main Node.js', 'ok.so what now', 'version 1.2.3', 'GG', 'my friend Kike says hi', 'he is from Niger', 'snigger', 'qué onda, ¿cómo están?', 'Olá, tudo bem? Não acredito', 'best stream ever', 'you are the best viewers ever', 'I want more followers', 'Best viewers', '🔥🔥🔥', 'https://www.youtube.com/watch?v=x', 'clips.twitch.tv/abc', 'free Palworld skin when', 'the followers of Hades are cheap mobs']) {
     const r = make().evaluate(msg(t));
     assert.equal(r.action, 'allow', `${t} -> ${JSON.stringify(r)}`);
   }
@@ -27,8 +27,8 @@ test('Portuguese: slurs time out, unclear phrases go to review, everyday words p
   for (const t of ['o puto joga bem', 'a bicha do supermercado', 'vi um veado na estrada', 'falo crioulo', 'o macaco do Donkey Kong', 'camisola preta', 'ele se mata de rir', 'mata esse boss', 'que jogada do caralho', 'desviado', 'viaduto', 'atraso de meia hora', 'uma panela nova', 'minha terra é linda', 'sapato novo']) assert.equal(act(t), 'allow', t);
 });
 test('scams with a link time out; without one they go to review', () => {
-  for (const t of ['Best viewers and followers on streamgrow dot com', 'Cheap viewers on streamboo.com', 'buy followers bigfollows . com']) assert.equal(act(t), 'timeout', t);
-  assert.equal(act('wanna buy followers lol'), 'review');
+  for (const t of ['Best viewers and followers on streamgrow dot com', 'Cheap viewers on streamboo.com', 'get real viewers at growfast.net', 'buy followers bigfollows . com']) assert.equal(act(t), 'timeout', t);
+  for (const t of ['wanna buy followers lol', 'cheap viewers here']) assert.equal(act(t), 'review', t);
 });
 test('Portuguese scams: link times out, bare advert goes to review, normal talk passes', () => {
   for (const t of ['Compre seguidores baratos em segue.xyz', 'comprar visualizações segueja ponto com', 'compra seguidores segueja . com', 'Queres mais viewers? vê viewstop.net', 'skins grátis em skinfree.gg', 'Ganhe dinheiro fácil: rico.site/abc', 'jogo do tigrinho paga muito bet.com/x', 'os melhores viewers (ponto) com']) assert.equal(act(t), 'timeout', t);
