@@ -1,4 +1,4 @@
-# MARVIN: requirements and features
+# MARVIN Twitch Assistant: requirements and features
 
 | | |
 | --- | --- |

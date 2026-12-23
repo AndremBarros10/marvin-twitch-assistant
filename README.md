@@ -1,12 +1,45 @@
-# MARVIN
+# MARVIN Twitch Assistant
 
-**M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**avigator: a live assistant for Twitch streamers.
+**MARVIN is an assistant for Twitch streamers that runs on your own PC while you're live.** It keeps chat clean, answers viewers' commands, and gives you the on-screen extras popular streams have: alerts, a chat box, goals, polls and break screens.
 
-Runs on your PC while you stream. It moderates chat, runs commands and timed messages, and draws the alerts, chat box, goals, polls and scenes in OBS.
+The name stands for **M**oderation, **A**lerts, **R**aids & **V**iewer **I**nteraction **N**avigator.
+
+![The MARVIN dashboard, with chat, messages waiting for a decision, recent actions and a running poll](docs/images/dashboard.png)
+
+## Introduction
+
+Streaming alone means playing, talking and watching chat at the same time. MARVIN takes over the chat-watching and the busywork, and you run everything from one page in your browser.
+
+- **Moderates chat.** It removes spam, scams, slurs and unwanted links in English and Portuguese. When it isn't sure, it asks you. It never bans anyone by itself.
+- **Talks to viewers.** It answers commands like `!uptime`, posts timed messages, and shouts out channels that raid you.
+- **Shows what's happening.** Follows, subs, bits and raids appear on stream as alerts, along with live goals and poll results.
+- **Sets up OBS for you.** One button adds the overlays and the Starting Soon, Be Right Back and Ending scenes.
+
+It uses fixed rules rather than AI, so there are no usage costs. Your Twitch login stays on your PC.
+
+![The overlays as they are laid out in OBS: goals, poll, alert, chat box and latest events](docs/images/overlays.png)
+
+*Both pictures use made-up demo data. In the second, a plain background stands in for your game.*
+
+### How it works
+
+    Twitch  <-->  MARVIN on your PC  <-->  OBS  -->  your stream
+                        |
+              dashboard in your browser
+
+MARVIN listens to your channel through Twitch's official API. It checks each message, acts on it, and sends alerts and chat to the overlay pages that OBS shows on stream.
+
+> **Status: version 1.0.0.** Tested against a simulated Twitch, but not yet on a real channel. Go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream) before relying on it.
+
+## What you need
+
+- [Node.js](https://nodejs.org) 20 or newer (the LTS version is fine)
+- [OBS Studio](https://obsproject.com) 28 or newer
+- A Twitch account with two-factor authentication turned on
 
 ## Try it first
 
-Install [Node.js](https://nodejs.org) (LTS, version 20 or newer). In this folder, run:
+Download this repository with **Code > Download ZIP** and unzip it, or clone it. In its folder, run:
 
     npm install
     npm run demo
@@ -27,7 +60,7 @@ Open http://localhost:4747. Demo mode uses made-up chat and never contacts Twitc
 | --- | --- |
 | Slurs, scam adverts with a link | Timeout, plus a suggested ban for you to decide |
 | Links not on your list, blocked words, repeats, floods, mass tagging | Deleted. The third within 10 minutes is a timeout |
-| Watched words, scam phrases with no link | Kept off the stream overlay and sent to you. Still visible in Twitch chat until you decide |
+| Watched words, offers to buy or sell viewers with no link | Kept off the stream overlay and sent to you. Still visible in Twitch chat until you decide |
 
 It never bans by itself. You and your mods are exempt. Rules can't read context, so keep Twitch AutoMod on too.
 
