@@ -4,7 +4,7 @@
 | --- | --- |
 | Version | 1.0.0 |
 | Date | 2026-12-23 |
-| Status | Built and tested against a simulated Twitch. Not yet run on a real Twitch channel. |
+| Status | Built, tested against a simulated Twitch, and checked by hand on a real channel with OBS while offline (2026-12-23). Not yet used for a full live stream. |
 
 ## 1. Purpose
 
@@ -35,6 +35,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 - **Test**: automated test, with Twitch and, where needed, OBS simulated. ALR-4 and NFR-5 run in a real browser
 - **OBS**: run against OBS Studio 30.0.2
 - **Demo**: exercised in a browser in demo mode
+- **Channel**: checked by the streamer on a real Twitch channel and OBS, while offline
 
 ### 4.1 Moderation
 
@@ -42,7 +43,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 | --- | --- | --- |
 | MOD-1 | Time out slurs, including disguised spellings, and suggest a ban. | Test |
 | MOD-2 | Time out scam and viewer-bot adverts that contain a link, and suggest a ban. Send offers to buy or sell viewers or followers without a link to review. Covers English and Portuguese. | Test |
-| MOD-3 | Delete links to sites that are not on the allowed list. | Test |
+| MOD-3 | Delete links to sites that are not on the allowed list. | Test and channel |
 | MOD-4 | Delete messages containing words the streamer has blocked. | Test |
 | MOD-5 | Delete repeated messages and message floods. | Test |
 | MOD-6 | Delete messages that tag too many people or use layout-breaking text. Optionally, delete messages that are mostly capitals. | Test |
@@ -58,7 +59,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 | ID | Requirement | Checked |
 | --- | --- | --- |
 | CMD-1 | Custom commands with a permission level, a cooldown and the placeholders `{user}`, `{args}`, `{uptime}` and `{count}`. | Test |
-| CMD-2 | Built-in `!commands` and `!uptime` for everyone. | Test (`!uptime`) |
+| CMD-2 | Built-in `!commands` and `!uptime` for everyone. | Test and channel (`!uptime`) |
 | CMD-3 | Built-in `!permit`, `!so` and `!cmd` for moderators. | Test (`!so` and `!cmd`) |
 | CMD-4 | Timed messages, posted only while live and only after enough new chat lines. | Test |
 | CMD-5 | Never react to the bot's own messages. | Test |
@@ -68,7 +69,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 | ID | Requirement | Checked |
 | --- | --- | --- |
 | ALR-1 | Alerts for follows, subs, resubs, gifted subs, bits, raids and channel point rewards. | Test |
-| ALR-2 | Each alert can be turned off, reworded and tested from the dashboard. Volume and duration are adjustable. | Demo (test button) |
+| ALR-2 | Each alert can be turned off, reworded and tested from the dashboard. Volume and duration are adjustable. | Demo and channel (test button) |
 | ALR-3 | Minimum size for bits and raid alerts. | Test |
 | ALR-4 | Show one alert at a time and queue the rest. | Test |
 | ALR-5 | Leave a viewer's message out of an alert if it breaks the chat rules. | Test |
@@ -78,7 +79,7 @@ Everything in this section is in version 1. The **Checked** column says how each
 
 | ID | Requirement | Checked |
 | --- | --- | --- |
-| OVR-1 | Chat box with Twitch emotes. Deleted messages are removed from it. | Test and demo, except loading real emote images |
+| OVR-1 | Chat box with Twitch emotes. Deleted messages are removed from it. | Test, demo and channel, except loading real emote images |
 | OVR-2 | Follower and sub goal bars that update live. | Demo |
 | OVR-3 | Poll and prediction results on screen. | Demo (polls) |
 | OVR-4 | Bar with the latest follow, sub, cheer and raid. | Demo |
@@ -89,8 +90,8 @@ Everything in this section is in version 1. The **Checked** column says how each
 
 | ID | Requirement | Checked |
 | --- | --- | --- |
-| OBS-1 | Connect with a password, and reconnect by itself if OBS restarts. | OBS (connecting) |
-| OBS-2 | Create the break scenes and add the overlays to a new or existing scene, fitted to the canvas size. | OBS, with an image source standing in for the Browser source |
+| OBS-1 | Connect with a password, and reconnect by itself if OBS restarts. | OBS and channel |
+| OBS-2 | Create the break scenes and add the overlays to a new or existing scene, fitted to the canvas size. | OBS (existing scene, with a stand-in source) and channel (SA Live) |
 | OBS-3 | Never change or remove the streamer's own scenes and sources. Running setup twice adds nothing twice. | OBS |
 | OBS-4 | Switch scenes from the dashboard. | OBS (the switch itself) |
 

@@ -29,7 +29,7 @@ It uses fixed rules rather than AI, so there are no usage costs. Your Twitch log
 
 MARVIN listens to your channel through Twitch's official API. It checks each message, acts on it, and sends alerts and chat to the overlay pages that OBS shows on stream.
 
-> **Status: version 1.0.0.** Tested against a simulated Twitch, but not yet on a real channel. Go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream) before relying on it.
+> **Status: version 1.0.0.** Working on a real Twitch channel with OBS: login, commands, link removal, overlays, alerts with sound, and reconnecting to OBS were all checked by hand while offline. It hasn't been through a full live stream yet, and polls, predictions and channel points have only been tested against a simulated Twitch. Before your own first stream, go through the [first-stream checklist](docs/REQUIREMENTS.md#8-before-the-first-public-stream).
 
 ## What you need
 
