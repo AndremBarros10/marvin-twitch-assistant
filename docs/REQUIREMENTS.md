@@ -4,7 +4,7 @@
 | --- | --- |
 | Version | 1.3.0 |
 | Date | 2026-12-23 |
-| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 to 1.3 changes are tested automatically and in OBS, but not yet on a real channel. Not yet used for a full live stream. |
+| Status | Version 1.0 was checked by hand on a real channel with OBS while offline (2026-12-23). The 1.1 to 1.3 changes are tested automatically but not yet on a real channel. Of these, only 1.1 was also tried in OBS. Not yet used for a full live stream. |
 
 ## 1. Purpose
 
